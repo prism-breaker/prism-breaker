@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인정보처리방침 | 프리즘 브레이커 (Prism Breaker) — Privacy Policy</title>
+<style>
+  :root {
+    --ink: #17203a;
+    --muted: #5a6786;
+    --bg: #f5f7fc;
+    --card: #ffffff;
+    --line: #dce3f2;
+    --accent: #0f6fd8;
+    --accent-ink: #ffffff;
+    --code-bg: #eef2fa;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.72;
+    word-break: keep-all;
+  }
+  .hero {
+    background: #0c1020;
+    color: #eef4ff;
+    padding: 34px 20px 30px;
+    border-bottom: 4px solid #38e8ff;
+  }
+  .hero .wrap { max-width: 880px; margin: 0 auto; }
+  .hero .kicker {
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: #38e8ff;
+    font-weight: 700;
+    margin: 0 0 6px;
+  }
+  .hero h1 {
+    font-size: clamp(24px, 4vw, 34px);
+    line-height: 1.3;
+    margin: 0 0 6px;
+  }
+  .hero p { margin: 4px 0; color: #b8c6e6; font-size: 14px; }
+  .hero a { color: #9ff1ff; }
+  .lang-nav {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: rgba(245, 247, 252, 0.95);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line);
+  }
+  .lang-nav .wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 10px 20px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .lang-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .lang-nav a:hover { border-color: var(--accent); color: var(--accent); }
+  main { max-width: 880px; margin: 0 auto; padding: 26px 20px 70px; }
+  section.doc {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 26px 26px 20px;
+    margin: 0 0 26px;
+    box-shadow: 0 6px 22px rgba(23, 32, 58, 0.05);
+  }
+  section.doc h2 {
+    font-size: 23px;
+    margin: 0 0 4px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--line);
+  }
+  section.doc h3 {
+    font-size: 18px;
+    margin: 26px 0 8px;
+  }
+  section.doc p { margin: 8px 0; }
+  section.doc ul, section.doc ol { padding-left: 22px; margin: 8px 0; }
+  section.doc li { margin: 4px 0; }
+  .meta {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 14px;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 14px;
+    margin: 14px 0 6px;
+  }
+  .meta dt { color: var(--muted); font-weight: 700; }
+  .meta dd { margin: 0; }
+  .placeholder {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 5px;
+    background: #fff3c4;
+    border: 1px dashed #b58100;
+    color: #6b4a00;
+    font-weight: 700;
+    font-family: inherit;
+  }
+  code {
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.92em;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 6px;
+    font-size: 14px;
+  }
+  th, td {
+    border: 1px solid var(--line);
+    padding: 7px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: var(--code-bg); }
+  .note {
+    background: #eef8ff;
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin: 12px 0;
+    font-size: 14px;
+  }
+  footer {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 0 20px 50px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  a { color: var(--accent); }
+  @media (max-width: 560px) {
+    section.doc { padding: 20px 16px 14px; }
+    .meta { grid-template-columns: 1fr; }
+    .meta dt { margin-top: 4px; }
+  }
+  @media print {
+    .lang-nav { display: none; }
+    section.doc { box-shadow: none; border: none; padding: 0; }
+    body { background: #fff; }
+    .hero { background: #fff; color: #000; border-bottom: 2px solid #000; }
+    .hero p, .hero .kicker { color: #333; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">PRISM BREAKER · 개인정보처리방침 / PRIVACY POLICY</p>
+    <h1>프리즘 브레이커 개인정보처리방침<br><span style="font-size:0.72em;font-weight:600;">Privacy Policy for Prism Breaker</span></h1>
+    <p>본 방침은 Google Play에 출시되는 Android 앱 <strong>「프리즘 브레이커 (Prism Breaker)」</strong>에 적용됩니다.<br>
+    This policy applies to the Android app <strong>“Prism Breaker”</strong> distributed on Google Play.</p>
+  </div>
+</header>
+
+<nav class="lang-nav" aria-label="언어 선택 / Language">
+  <div class="wrap">
+    <a href="#korean">한국어</a>
+    <a href="#english">English</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ============================================================ -->
+<!-- 한국어                                                        -->
+<!-- ============================================================ -->
+<section class="doc" id="korean" lang="ko">
+  <h2>개인정보처리방침 (한국어)</h2>
+
+  <dl class="meta">
+    <dt>적용 대상</dt><dd>Android 앱 <strong>프리즘 브레이커 (Prism Breaker)</strong></dd>
+    <dt>개발자</dt><dd><span class="placeholder">[개발자명]</span></dd>
+    <dt>연락처</dt><dd><span class="placeholder">[이메일 주소]</span></dd>
+    <dt>시행일</dt><dd><span class="placeholder">[시행일: YYYY-MM-DD]</span></dd>
+    <dt>최종 수정일</dt><dd><span class="placeholder">[시행일: YYYY-MM-DD]</span></dd>
+  </dl>
+
+  <h3>1. 개요 및 요약</h3>
+  <p>프리즘 브레이커(이하 “앱”)는 회원가입이나 로그인이 없는 무료 게임이며, 개발자는 이용자의 이름, 전화번호, 이메일 주소, 연락처, 사진, 정확한 위치 등 개인을 직접 식별하는 정보를 수집하지 않습니다. 앱에는 개발자의 서버가 없으며, 게임 기록은 이용자의 기기 안에만 저장됩니다.</p>
+  <p>다만 앱은 무료 운영을 위해 <strong>Google Mobile Ads SDK(AdMob)</strong>를 통해 광고를 표시하며, 이 과정에서 Google이 일부 기기·광고 관련 정보를 처리할 수 있습니다(제3항 참조).</p>
+
+  <h3>2. 기기에만 저장되는 정보 (로컬 저장소)</h3>
+  <p>앱은 다음 게임 진행 정보와 설정을 웹뷰의 <code>localStorage</code>(기기 내부 저장소)에 저장합니다. 이 정보는 기기를 벗어나 전송되지 않으며, 개발자가 열람할 수 없습니다.</p>
+  <table>
+    <thead>
+      <tr><th>저장 키</th><th>내용</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>pb_best_score</code></td><td>최고 점수</td></tr>
+      <tr><td><code>pb_max_stage</code></td><td>해금한 최고 스테이지</td></tr>
+      <tr><td><code>pb_sound</code></td><td>소리 켜기/끄기 설정</td></tr>
+      <tr><td><code>pb_ads_watched</code></td><td>보상형 광고 시청 횟수(기기 내 표시용 카운터)</td></tr>
+      <tr><td><code>pb_total_cleared</code></td><td>스테이지 클리어 누적 횟수</td></tr>
+      <tr><td><code>pb_banner_preview</code></td><td>배너 광고 영역 표시 여부</td></tr>
+      <tr><td><code>pb_haptic</code></td><td>진동 피드백 켜기/끄기 설정</td></tr>
+      <tr><td><code>pb_theme</code></td><td>선택한 테마 스킨</td></tr>
+      <tr><td><code>pb_theme_sunset</code></td><td>‘선셋 아케이드’ 테마 해금 여부</td></tr>
+      <tr><td><code>pb_theme_emerald</code></td><td>‘에메랄드 글라스’ 테마 해금 여부</td></tr>
+    </tbody>
+  </table>
+  <p>이 값들은 앱의 [설정 → 저장 공간 → 데이터 삭제] 또는 앱 삭제 시 함께 지워집니다.</p>
+
+  <h3>3. 광고: Google AdMob (Google Mobile Ads SDK)</h3>
+  <p>앱은 Google LLC의 <strong>Google Mobile Ads SDK(AdMob)</strong>를 사용하여 배너 광고 및 이용자가 원할 때만 시청하는 보상형 광고(이어하기, 스테이지 보너스 2배, 테마 해금)를 표시합니다.</p>
+  <p>Google은 광고 제공 및 관련 서비스 제공을 위해 아래와 같은 정보를 자동으로 수집·처리할 수 있습니다.</p>
+  <ul>
+    <li>광고 ID(Android Advertising ID) 등 기기 식별자</li>
+    <li>IP 주소 및 이를 기반으로 추정되는 대략적인 위치</li>
+    <li>기기 정보(모델, 운영체제 버전, 언어, 화면 정보 등) 및 앱 정보(앱 버전, 설치 정보)</li>
+    <li>광고 노출·클릭 등 광고 상호작용 데이터와 앱 사용 정보</li>
+    <li>오류 진단 및 성능 관련 정보</li>
+  </ul>
+  <p>이 정보는 ① 광고 게재 및 빈도 제한, ② 광고 성과 측정·분석, ③ 부정 행위 방지 및 서비스 안정성 확보, ④ 관련 법령 준수를 위해 사용될 수 있습니다. Google의 처리 내용은 Google의 개인정보처리방침 및 파트너 안내에서 확인할 수 있습니다.</p>
+  <ul>
+    <li>Google 개인정보처리방침: <a href="https://policies.google.com/privacy?hl=ko" target="_blank" rel="noopener">https://policies.google.com/privacy?hl=ko</a></li>
+    <li>Google이 파트너의 앱을 사용하는 방식: <a href="https://policies.google.com/technologies/partner-sites?hl=ko" target="_blank" rel="noopener">https://policies.google.com/technologies/partner-sites?hl=ko</a></li>
+    <li>Google 광고 설정(맞춤 광고 관리): <a href="https://adssettings.google.com" target="_blank" rel="noopener">https://adssettings.google.com</a></li>
+  </ul>
+  <p>유럽경제지역(EEA)·영국·스위스 등 동의가 필요한 지역에서는 Google의 사용자 동의 메시지(UMP)를 통해 광고 관련 동의를 받으며, 동의하지 않을 경우 비맞춤형 광고가 표시될 수 있습니다.</p>
+
+  <h3>4. 이용자의 선택 및 권리</h3>
+  <ul>
+    <li><strong>광고 ID 재설정·맞춤 광고 끄기:</strong> Android 기기 [설정 → Google → 광고]에서 광고 ID를 삭제·재설정하거나 맞춤 광고를 끌 수 있습니다.</li>
+    <li><strong>보상형 광고:</strong> 선택 사항이며, 시청하지 않아도 게임의 기본 플레이에는 제한이 없습니다(이어하기·2배 보너스·테마 해금 보상만 제공되지 않음).</li>
+    <li><strong>로컬 기록 삭제:</strong> Android [설정 → 앱 → 프리즘 브레이커 → 저장 공간 → 데이터 삭제] 또는 앱 삭제로 기기의 기록을 언제든 지울 수 있습니다.</li>
+    <li><strong>열람·정정·삭제 요청:</strong> 개발자는 이용자를 직접 식별하는 개인정보를 보관하지 않으므로, 개발자가 보관 중인 정보는 없습니다. 광고 관련 요청은 제3항의 Google 설정·연락처를 이용하시거나 아래 연락처로 문의해 주세요.</li>
+  </ul>
+
+  <h3>5. 아동의 개인정보</h3>
+  <p>앱은 만 13세 미만 아동(대한민국 기준 만 14세 미만 포함)을 주 대상으로 하지 않으며, 아동의 개인정보를 고의로 수집하지 않습니다. 아동의 정보가 수집된 사실을 확인한 경우 아래 연락처로 알려 주시면 지체 없이 조치하겠습니다.</p>
+
+  <h3>6. 정보의 보관 및 국외 이전</h3>
+  <p>개발자는 개인정보를 별도로 보관하지 않습니다. Google이 처리하는 정보는 Google의 데이터센터(대한민국을 포함한 여러 국가)에서 처리·보관될 수 있으며, 이는 Google의 개인정보처리방침에 따라 이루어집니다.</p>
+
+  <h3>7. 방침의 변경</h3>
+  <p>본 방침은 법령·서비스 변경에 따라 개정될 수 있습니다. 중요한 변경이 있을 경우 이 페이지에 개정 내용과 시행일을 게시하며, 최신 방침은 이 페이지에서 항상 확인할 수 있습니다.</p>
+
+  <h3>8. 문의처</h3>
+  <p>본 방침 또는 개인정보 처리에 관한 문의는 아래로 연락해 주세요.</p>
+  <ul>
+    <li>개발자: <span class="placeholder">[개발자명]</span></li>
+    <li>이메일: <span class="placeholder">[이메일 주소]</span></li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<!-- English                                                       -->
+<!-- ============================================================ -->
+<section class="doc" id="english" lang="en">
+  <h2>Privacy Policy (English)</h2>
+
+  <dl class="meta">
+    <dt>Applies to</dt><dd>Android app <strong>Prism Breaker</strong></dd>
+    <dt>Developer</dt><dd><span class="placeholder">[개발자명]</span> <span style="color:#5a6786;">(fill in developer name)</span></dd>
+    <dt>Contact</dt><dd><span class="placeholder">[이메일 주소]</span> <span style="color:#5a6786;">(fill in contact email)</span></dd>
+    <dt>Effective date</dt><dd><span class="placeholder">[시행일: YYYY-MM-DD]</span></dd>
+    <dt>Last updated</dt><dd><span class="placeholder">[시행일: YYYY-MM-DD]</span></dd>
+  </dl>
+
+  <h3>1. Overview and summary</h3>
+  <p>Prism Breaker (the “App”) is a free game with no account registration or sign-in. The developer does not collect information that directly identifies you, such as your name, phone number, email address, contacts, photos, or precise location. The App has no developer server; your game progress stays only on your device.</p>
+  <p>To keep the App free, it displays ads through the <strong>Google Mobile Ads SDK (AdMob)</strong>, and Google may process certain device and advertising-related information as described in Section 3.</p>
+
+  <h3>2. Information stored only on your device (local storage)</h3>
+  <p>The App stores the following game progress and settings in the WebView’s <code>localStorage</code> on your device. This information is not transmitted off your device and is not accessible to the developer.</p>
+  <table>
+    <thead>
+      <tr><th>Storage key</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>pb_best_score</code></td><td>Best score</td></tr>
+      <tr><td><code>pb_max_stage</code></td><td>Highest unlocked stage</td></tr>
+      <tr><td><code>pb_sound</code></td><td>Sound on/off setting</td></tr>
+      <tr><td><code>pb_ads_watched</code></td><td>Count of rewarded ads watched (local display counter)</td></tr>
+      <tr><td><code>pb_total_cleared</code></td><td>Total stages cleared</td></tr>
+      <tr><td><code>pb_banner_preview</code></td><td>Whether the banner ad area is shown</td></tr>
+      <tr><td><code>pb_haptic</code></td><td>Haptic feedback on/off setting</td></tr>
+      <tr><td><code>pb_theme</code></td><td>Selected theme skin</td></tr>
+      <tr><td><code>pb_theme_sunset</code></td><td>Whether the “Sunset Arcade” theme is unlocked</td></tr>
+      <tr><td><code>pb_theme_emerald</code></td><td>Whether the “Emerald Glass” theme is unlocked</td></tr>
+    </tbody>
+  </table>
+  <p>This data is removed when you clear the App’s storage (Settings → Apps → Prism Breaker → Storage → Clear data) or uninstall the App.</p>
+
+  <h3>3. Advertising: Google AdMob (Google Mobile Ads SDK)</h3>
+  <p>The App uses Google LLC’s <strong>Google Mobile Ads SDK (AdMob)</strong> to display banner ads and optional rewarded ads (continue, double stage bonus, theme unlock) that you choose to watch.</p>
+  <p>Google may automatically collect and process the following information to provide ads and related services:</p>
+  <ul>
+    <li>Device identifiers such as the Android Advertising ID</li>
+    <li>IP address and approximate location derived from it</li>
+    <li>Device information (model, OS version, language, display information) and app information (version, installation data)</li>
+    <li>Ad interaction data (impressions, clicks) and app usage information</li>
+    <li>Diagnostics and performance information</li>
+  </ul>
+  <p>This information may be used for: (1) serving ads and frequency capping, (2) measuring and analyzing ad performance, (3) fraud prevention and service stability, and (4) compliance with applicable laws. See Google’s privacy policy and partner pages for details:</p>
+  <ul>
+    <li>Google Privacy Policy: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">https://policies.google.com/privacy</a></li>
+    <li>How Google uses information from sites or apps that use its services: <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">https://policies.google.com/technologies/partner-sites</a></li>
+    <li>Google Ads Settings (manage personalized ads): <a href="https://adssettings.google.com" target="_blank" rel="noopener">https://adssettings.google.com</a></li>
+  </ul>
+  <p>In regions requiring consent (EEA, UK, Switzerland), the App uses Google’s User Messaging Platform (UMP) to obtain ad-related consent; if you do not consent, non-personalized ads may be shown.</p>
+
+  <h3>4. Your choices and rights</h3>
+  <ul>
+    <li><strong>Reset your Advertising ID / opt out of personalized ads:</strong> On Android, go to Settings → Google → Ads to delete or reset your Advertising ID or turn off personalized ads.</li>
+    <li><strong>Rewarded ads:</strong> Always voluntary. Not watching them does not limit core gameplay (only the continue, double-bonus, and theme-unlock rewards are not granted).</li>
+    <li><strong>Delete local data:</strong> Clear the App’s data in Android Settings → Apps → Prism Breaker → Storage, or uninstall the App.</li>
+    <li><strong>Access/correction/deletion requests:</strong> The developer does not store information that identifies you. For ad-related requests, use Google’s settings/contact options in Section 3 or contact the developer below.</li>
+  </ul>
+
+  <h3>5. Children’s privacy</h3>
+  <p>The App is not directed to children under 13 (or under 14 in the Republic of Korea) and does not knowingly collect personal information from children. If you believe a child’s information has been collected, please contact us and we will take action without delay.</p>
+
+  <h3>6. Storage and international transfers</h3>
+  <p>The developer does not separately store personal information. Information processed by Google may be processed and stored in Google data centers in various countries, including the Republic of Korea, in accordance with Google’s privacy policy.</p>
+
+  <h3>7. Changes to this policy</h3>
+  <p>We may update this policy to reflect legal or service changes. For material changes, we will post the updated content and effective date on this page. The latest version is always available here.</p>
+
+  <h3>8. Contact</h3>
+  <p>For questions about this policy or privacy practices, please contact:</p>
+  <ul>
+    <li>Developer: <span class="placeholder">[개발자명]</span></li>
+    <li>Email: <span class="placeholder">[이메일 주소]</span></li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  <p>프리즘 브레이커 (Prism Breaker) · 개인정보처리방침 / Privacy Policy · <span class="placeholder">[시행일: YYYY-MM-DD]</span></p>
+</footer>
+
+</body>
+</html>

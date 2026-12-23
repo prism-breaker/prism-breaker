@@ -1,0 +1,15 @@
+{
+  "appId": "com.yunho.prismbreaker",
+  "appName": "프리즘 브레이커",
+  "webDir": "www",
+  "backgroundColor": "#0c1020",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0c1020",
+    "webContentsDebuggingEnabled": false,
+    "initialFocus": false
+  }
+}

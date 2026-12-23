@@ -1,0 +1,139 @@
+# 프리즘 브레이커 안드로이드 앱 — 초간단 가이드 (개발 몰라도 OK)
+
+> 이 폴더는 **Google Play에 올릴 수 있는 안드로이드 앱 프로젝트**입니다.
+> 게임(HTML) · 아이콘 · 스플래시 · 광고(AdMob) 연동 · 클라우드 빌드 자동화까지 **미리 다 만들어 두었고**,
+> 윤호님이 하실 일은 아래 **5줄**이 전부입니다.
+
+---
+
+## 한눈에: 해야 할 일 5줄
+
+```
+1. GitHub에 이 폴더를 올리기 (또는 PC에서 폴더 열기)
+2. 내 Google AdMob 계정에서 "진짜 ID 3개"를 받아 TODO_REAL_AD_ID 자리에 붙여넣기
+3. GitHub Actions 탭에서 "Build Android App" 실행 → 완성된 APK/AAB 다운로드
+4. (릴리스용) 서명 키스토어 만들고 Secrets에 4개 값 넣기
+5. Google Play Console에 AAB 업로드 → 심사 제출
+```
+
+> 지금 들어 있는 광고 ID는 **Google 공식 테스트 ID**라서, 그대로 빌드해도 앱은 정상 동작합니다.
+> 다만 수익이 나지 않으므로 **출시 전에는 꼭 2번(실제 ID 교체)**을 해 주세요.
+
+---
+
+## 1단계. GitHub에 올리기 (또는 PC에서 열기)
+
+**방법 A — GitHub (추천, Android Studio 설치 불필요)**
+1. github.com 에서 새 저장소(Repository)를 하나 만듭니다. 이름 예: `prism-breaker-android` (Private 가능).
+2. 이 `prism-breaker-android` 폴더 **안의 내용 전부**를 저장소에 올립니다. (웹사이트에서 Add file → Upload files 로 폴더째 끌어다 놓으면 됩니다)
+3. 저장소 위쪽 **Actions** 탭을 누르면 `Build Android App (APK / AAB)` 워크플로우가 보입니다.
+
+**방법 B — 내 PC에서 열기**
+1. [Node.js 22 이상](https://nodejs.org)과 [Android Studio](https://developer.android.com/studio)를 설치합니다.
+2. 이 폴더에서 터미널을 열고 아래 한 줄을 실행합니다.
+   ```bash
+   bash scripts/setup-android.sh
+   npm run cap:open
+   ```
+   → Android Studio가 열리면 메뉴의 **Build → Build App Bundle(s) / APK(s)** 를 누르면 끝입니다.
+
+---
+
+## 2단계. 실제 AdMob ID 3개 받아서 붙여넣기
+
+1. [AdMob](https://admob.google.com) 에 들어가 (Google 계정으로 로그인) → **앱 → 앱 추가 → Android**.
+2. 앱 이름을 `프리즘 브레이커` 로 등록하면 **앱 ID** 하나가 나옵니다.
+   예: `ca-app-pub-1234567890123456~1234567890`
+3. **광고 단위**를 2개 만듭니다.
+   - **배너** (하단 320×50) → ID 예: `ca-app-pub-1234567890123456/1111111111`
+   - **보상형** (이어하기·보너스 2배·테마 해금에 공용으로 씀) → ID 예: `ca-app-pub-1234567890123456/2222222222`
+4. 편집기에서 **`TODO_REAL_AD_ID`** 를 검색해 아래 3곳을 바꿉니다.
+
+| 바꿀 곳 | 파일 | 현재 값(테스트용) | 넣을 값 |
+|---|---|---|---|
+| ① 배너 광고 단위 | `www/index.html` → `bannerAdId:` | `ca-app-pub-3940256099942544/6300978111` | 내 **배너** ID |
+| ② 보상형 광고 단위 | `www/index.html` → `rewardedAdId:` | `ca-app-pub-3940256099942544/5224354917` | 내 **보상형** ID |
+| ③ AdMob 앱 ID | `android/app/src/main/AndroidManifest.xml` → `APPLICATION_ID` | `ca-app-pub-3940256099942544~3347511713` | 내 **앱 ID** |
+
+5. 같은 `www/index.html` 에서 `isTesting: true` 를 **`isTesting: false`** 로 바꿉니다.
+6. 바꾼 뒤 GitHub에 다시 올리면(또는 `npm run build:prep` 실행) 반영 끝.
+
+> ⚠️ **주의**: 실제 ID로 바꾼 뒤에는 **본인이 광고를 절대 누르지 마세요**. (AdMob 계정 정지 사유)
+> 테스트 중에는 `isTesting: true` 상태(= 테스트 광고)로만 확인하세요.
+
+---
+
+## 3단계. 빌드하기 (클릭 몇 번)
+
+**GitHub Actions 사용 시**
+1. 저장소 → **Actions** 탭 → 왼쪽 `Build Android App (APK / AAB)` 선택 → **Run workflow** → 초록색 **Run workflow** 버튼.
+2. 3~5분 기다리면 초록 체크가 뜹니다.
+3. 실행 결과 페이지 맨 아래 **Artifacts** 에서
+   - `prism-breaker-debug-apk` → **테스트용 APK** (폰에 바로 설치해 플레이해 보기)
+   - `prism-breaker-release-aab` → **Play 업로드용 AAB** (4단계 시크릿을 넣은 경우에만)
+   를 내려받습니다.
+
+**스마트폰에 테스트 설치**: APK 파일을 폰으로 옮겨 탭 → "출처를 알 수 없는 앱 설치 허용" → 설치.
+
+---
+
+## 4단계. 릴리스 서명 키 만들기 (딱 한 번)
+
+Play에 올리려면 **서명 키(키스토어)** 가 필요합니다. 한 번 만들면 계속 같은 키를 써야 하며, **분실하면 앱을 업데이트할 수 없습니다.** 파일과 비밀번호를 안전한 곳에 꼭 백업하세요.
+
+**Android Studio에서 만드는 방법 (권장)**
+1. `npm run cap:open` 으로 프로젝트를 엽니다.
+2. 메뉴 **Build → Generate Signed Bundle / APK → Android App Bundle → Next**.
+3. **Create new...** 를 눌러 키스토어 파일(예: `release.jks`), 비밀번호, 별칭(예: `prismbreaker`)을 정하고 저장합니다.
+4. 마법사를 끝까지 진행하면 `android/app/release/` 안에 **서명된 AAB**가 생깁니다. → 이 파일을 5단계에서 Play Console에 올리면 끝.
+   (이 방법은 GitHub Secrets 없이도 됩니다.)
+
+**GitHub Actions에서 AAB까지 받고 싶다면** — 저장소 → Settings → Secrets and variables → Actions → New repository secret 로 아래 4개를 추가하고, Actions에서 `build_release_aab` 를 체크해 실행합니다.
+
+| 시크릿 이름 | 값 |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | 키스토어 파일을 base64로 바꾼 문자열 (Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("release.jks"))`) |
+| `ANDROID_KEYSTORE_PASSWORD` | 키스토어 비밀번호 |
+| `ANDROID_KEY_ALIAS` | 키 별칭 (예: `prismbreaker`) |
+| `ANDROID_KEY_PASSWORD` | 키 비밀번호 |
+
+---
+
+## 5단계. Google Play Console에 올리기
+
+1. [Play Console](https://play.google.com/console) 가입 (**$25 1회 결제**) → 앱 만들기 (앱 이름 `프리즘 브레이커: 네온 벽돌깨기`, 무료, 게임 > 아케이드).
+2. 스토어 등록정보는 기존 `prism-breaker-release/store-listing.md` 문구를 그대로 붙여넣습니다.
+   - 아이콘: `prism-breaker-release/icon-512.png`
+   - 피처 그래픽: `prism-breaker-release/feature-graphic-1024x500.png`
+   - 스크린샷 4~8장은 폰에서 직접 캡처.
+3. **개인정보처리방침 URL**: 이 프로젝트의 `docs/` 폴더를 GitHub Pages로 공개하면
+   `https://<내아이디>.github.io/<저장소이름>/privacy-policy.html` 주소가 생깁니다.
+   (저장소 → Settings → Pages → Source: `main` 브랜치의 `/docs` 폴더 → Save)
+   - 먼저 `docs/privacy-policy.html` 안의 `[개발자명]`, `[이메일 주소]`, `[시행일]` 을 채워 주세요.
+4. **테스트 → 내부 테스트**에 AAB를 먼저 올려 본인 계정으로 설치·확인합니다.
+5. **개인 개발자 계정**은 프로덕션 출시 전 **비공개 테스트 12명 × 14일** 조건이 있을 수 있습니다(Play Console 안내 확인).
+6. 이상 없으면 **프로덕션 → 검토 제출**. 심사는 보통 며칠 걸립니다.
+
+---
+
+## 이미 다 되어 있는 것 (참고)
+
+- 게임 본체 20개 스테이지 + 테마 3종 + `localStorage` 기록 저장 (기존 미니앱 그대로)
+- 웹(브라우저)에서는 기존 모의 광고가 그대로, **안드로이드 앱에서만 실제 AdMob 광고**가 나오도록 자동 분기
+- 앱 아이콘(48~192px 전 해상도 + 적응형 아이콘) · 스플래시 화면(가로/세로 전 해상도)
+- AdMob 권한 3종 + 앱 ID + ProGuard 규칙
+- GitHub Actions 클라우드 빌드 (디버그 APK 자동 / 릴리스 AAB 선택)
+- 개인정보처리방침 HTML (GitHub Pages 공개 준비 완료)
+- 자체 점검 스크립트: `npm run verify`
+
+## 뭔가 잘 안 될 때
+
+| 증상 | 해결 |
+|---|---|
+| Actions에서 빨간 X | 실행 페이지의 빨간 단계를 펼쳐 오류 메시지를 복사해 이글에게 보여주세요 |
+| 배너가 안 보임 | 폰이 인터넷에 연결돼 있는지 확인. 테스트 ID로 처음 로드 시 수 초 걸릴 수 있음 |
+| 보상형 "광고를 불러오지 못했어요" | 오프라인이거나 방금 전 연속 클릭한 경우. 잠시 후 다시 |
+| `npm run cap:open` 이 안 됨 | `bash scripts/setup-android.sh` 를 먼저 실행 (Node 22+ 필요) |
+| Play가 "target API" 오류 | 이 프로젝트는 이미 targetSdk 36(2026년 8월 이후 Play 필수)으로 설정됨. `android/variables.gradle` 확인 |
+
+자세한 개발자용 내용은 같은 폴더의 `README.md` 를 보세요.

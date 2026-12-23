@@ -1,0 +1,26 @@
+{
+  "name": "prism-breaker-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "프리즘 브레이커 (Prism Breaker) — Capacitor + AdMob Android 앱 (Google Play 출시용)",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "cap:add": "npx cap add android",
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android",
+    "build:prep": "node scripts/apply-android-templates.mjs && npx cap sync android",
+    "android:setup": "bash scripts/setup-android.sh",
+    "android:apk": "cd android && ./gradlew assembleDebug",
+    "android:aab": "cd android && ./gradlew bundleRelease",
+    "verify": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor-community/admob": "^8.0.0",
+    "@capacitor/cli": "^8.0.0"
+  }
+}

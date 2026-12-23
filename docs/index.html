@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>프리즘 브레이커 (Prism Breaker)</title>
+<style>
+  :root { --bg:#0c1020; --text:#eef4ff; --muted:#98a8cc; --cyan:#38e8ff; --coral:#ff5d8f; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: radial-gradient(circle at 50% -10%, #1d2a57 0%, var(--bg) 55%, #070a14 100%);
+    color: var(--text);
+    font-family: "Pretendard", system-ui, -apple-system, "Malgun Gothic", sans-serif;
+  }
+  main { width: min(560px, 100%); padding: 32px 20px; text-align: center; }
+  .badge {
+    display: inline-block; padding: 4px 12px; border-radius: 999px;
+    border: 1px solid rgba(56,232,255,.4); color: var(--cyan);
+    font-size: 12px; font-weight: 700; letter-spacing: .06em;
+  }
+  h1 { font-size: 30px; margin: 14px 0 6px; }
+  p { color: var(--muted); line-height: 1.7; margin: 0 0 22px; }
+  a.card {
+    display: block; padding: 18px 20px; margin: 12px 0; border-radius: 16px;
+    background: rgba(20,27,52,.9); border: 1px solid rgba(126,200,255,.22);
+    color: var(--text); text-decoration: none; text-align: left;
+  }
+  a.card:hover { border-color: var(--cyan); }
+  a.card strong { display: block; font-size: 17px; margin-bottom: 4px; }
+  a.card span { color: var(--muted); font-size: 13px; }
+  footer { margin-top: 26px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <span class="badge">PRISM BREAKER</span>
+  <h1>프리즘 브레이커: 네온 벽돌깨기</h1>
+  <p>네온 프리즘 벽돌을 부수는 한 손 벽돌깨기 게임의 공식 문서 페이지입니다.</p>
+
+  <a class="card" href="./privacy-policy.html">
+    <strong>개인정보처리방침 (한국어 · English)</strong>
+    <span>Google Play Console · AdMob 앱 메타데이터에 등록할 공개 URL</span>
+  </a>
+
+  <footer>© 프리즘 브레이커 · 문의: [이메일 주소]</footer>
+</main>
+</body>
+</html>

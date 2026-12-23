@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ═══════════════════════════════════════════════════════════════════════════
+  프리즘 브레이커 — AndroidManifest.xml 참고 스니펫 (AdMob + Capacitor)
+  ═══════════════════════════════════════════════════════════════════════════
+  · 이 파일은 '참고용'입니다. 실제 android/app/src/main/AndroidManifest.xml 에는
+    scripts/apply-android-templates.mjs 가 아래 내용을 자동으로 반영해 줍니다.
+    (npx cap add android 로 새로 만든 뒤에도 `npm run build:prep` 만 실행하면 됩니다)
+  · 편집기에서 "TODO_REAL_AD_ID" 를 검색해 실제 AdMob 앱 ID 로 교체하세요.
+  · 지금 값은 Google 공식 테스트 광고 ID 입니다 (개발·검증용, 실제 수익 없음).
+
+  [자동으로 반영되는 내용]
+    1) 권한
+       · android.permission.INTERNET              (Capacitor 기본 포함)
+       · android.permission.ACCESS_NETWORK_STATE  (광고 로드 전 네트워크 확인)
+       · com.google.android.gms.permission.AD_ID  (Android 13+ 광고 ID 접근 — AdMob 필수)
+       ※ 위치·연락처·카메라 등 다른 권한은 요청하지 않습니다.
+    2) AdMob App ID meta-data
+       com.google.android.gms.ads.APPLICATION_ID
+       테스트 값: ca-app-pub-3940256099942544~3347511713   // TODO_REAL_AD_ID
+    3) 화면 방향 · 풀스크린 안내 (아래 주석 참고 — 기본은 방향 자유)
+  ═══════════════════════════════════════════════════════════════════════════
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ── 권한 ────────────────────────────────────────────────────────── -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <!-- ── ★ AdMob 앱 ID (앱 단위). 출시 전 본인 값으로 교체: TODO_REAL_AD_ID ── -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
+
+        <!--
+          화면 방향 안내
+          · 기본(Capacitor 템플릿): 방향 속성 없음 = 기기 방향을 따름(접은 화면 세로 / 펼친 화면 가로·와이드).
+            프리즘 브레이커는 접은 화면(1열)과 펼친 화면(좌측 캔버스 + 우측 패널) 모두에 맞춰져 있어
+            방향을 고정하지 않는 것을 권장합니다 (갤럭시 Z 폴드8 펼침 대응).
+          · 세로 고정만 원하면 <activity ...> 안에 아래 한 줄을 추가하세요:
+                android:screenOrientation="portrait"
+          · 풀스크린(상태바 숨김)을 원하면 MainActivity 또는 아래 주석의 테마를 사용하세요:
+                android:theme="@style/AppTheme.NoActionBarLaunch"  (기본 적용됨)
+            게임 화면은 viewport-fit=cover + env(safe-area-inset-*) 로 노치·제스처바를 피합니다.
+        -->
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+
+</manifest>
