@@ -103,8 +103,9 @@ html, body {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 8px 10px 6px;
-  gap: 8px;
+  /* v4: 게임판이 화면 가로 끝까지 — 좌우 패딩 0, 세로 여백도 최소화 */
+  padding: 4px 0 0;
+  gap: 4px;
 }
 
 /* Header HUD */
@@ -112,17 +113,19 @@ html, body {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  margin: 0 4px;
   background: rgba(20, 27, 52, 0.88);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 8px 10px;
+  border-radius: 12px;
+  /* v4: 슬림 HUD — 44px 버튼 유지, 상하 패딩 2px → 전체 약 50px */
+  padding: 2px 8px;
 }
 
 .stats {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
   flex-wrap: wrap;
 }
@@ -230,17 +233,21 @@ html, body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 
 .cabinet {
   flex: 1;
   min-height: 260px;
   position: relative;
-  border-radius: 16px;
-  border: 1.5px solid rgba(56, 232, 255, 0.35);
+  /* v4: 좌우 끝까지 꽉 찬 게임판 — 좁은 화면에서는 좌우 테두리·모서리 둥글림 제거 */
+  border-radius: 0;
+  border-top: 1.5px solid rgba(56, 232, 255, 0.35);
+  border-bottom: 1.5px solid rgba(56, 232, 255, 0.35);
+  border-left: 0;
+  border-right: 0;
   background: #080c19;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 0 28px rgba(56, 232, 255, 0.08);
+  box-shadow: inset 0 0 28px rgba(56, 232, 255, 0.08);
   overflow: hidden;
   touch-action: none;
 }
@@ -655,17 +662,18 @@ canvas#game {
 .controls {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  gap: 8px;
+  gap: 6px;
+  margin: 0 4px;
 }
 
 .pad-btn {
-  min-height: 50px;
-  border-radius: 14px;
+  min-height: 44px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: rgba(28, 38, 71, 0.92);
   color: var(--text);
   font-family: var(--font-ko-px);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
@@ -681,15 +689,15 @@ canvas#game {
 }
 
 .launch-btn {
-  min-height: 50px;
-  min-width: 92px;
-  padding: 0 14px;
-  border-radius: 14px;
+  min-height: 44px;
+  min-width: 88px;
+  padding: 0 12px;
+  border-radius: 12px;
   border: 1px solid var(--cyan);
   background: rgba(56, 232, 255, 0.16);
   color: var(--cyan);
   font-family: var(--font-ko-px);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   touch-action: manipulation;
@@ -750,6 +758,13 @@ canvas#game {
     margin: 0 auto;
   }
 
+  .cabinet {
+    border-left: 1.5px solid rgba(56, 232, 255, 0.35);
+    border-right: 1.5px solid rgba(56, 232, 255, 0.35);
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 0 28px rgba(56, 232, 255, 0.08);
+  }
+
   .side-panel {
     display: flex;
     flex-direction: column;
@@ -805,7 +820,7 @@ canvas#game {
    [Capacitor 네이티브 전용] AdMob 배너 여백 · 토스트
    (웹/미니앱에서는 html.pb-native 클래스가 붙지 않으므로 아무 영향 없음)
    --ad-banner-h: SizeChanged(bannerAdSizeChanged)로 받은 실제 배너 높이(CSS px).
-                  이벤트 전/실패 시 기본 76px. + 하단 안전영역(내비게이션 바) + 14px 여유.
+                  이벤트 전/실패 시 기본 76px. + 하단 안전영역(내비게이션 바) + 4px 여유.
    ========================================================================= */
 html.pb-native .banner-slot { display: none !important; }
 html.pb-native.pb-banner-on .app {
@@ -813,7 +828,7 @@ html.pb-native.pb-banner-on .app {
   max-height: 100dvh;
   box-sizing: border-box;
   overflow: hidden;
-  padding-bottom: calc(var(--ad-banner-h, 76px) + var(--safe-b) + 14px);
+  padding-bottom: calc(var(--ad-banner-h, 76px) + var(--safe-b) + 4px);
 }
 #pbNativeToast {
   position: fixed;
@@ -1261,20 +1276,45 @@ html.pb-native.pb-banner-on .app {
   const uiPauseStage = document.getElementById('uiPauseStage');
 
   // =========================================================================
-  // Virtual Resolution (Crisp logical space)
+  // Virtual Resolution (Crisp logical space) — v4: 가로 꽉 찬 가변 논리 높이
+  // -------------------------------------------------------------------------
+  // 논리 너비 VW=360 고정. 논리 높이 LH 는 캔버스의 실제 픽셀 비율에 맞춰 매번
+  //   LH = clamp(round(VW * realH / realW), 420, 720)
+  // 로 다시 계산한다. 렌더는 항상 등비(균일) 스케일이라 공·벽돌이 절대 찌그러지지
+  // 않고, 일반 폰 세로(5:8~9:16)·폴드8 커버에서는 좌우 여백 0px 로 가득 찬다.
+  // 아주 가로로 긴 화면(LH<420)만 좌우 레터박스, 아주 긴 세로(LH>720)만 상하 여백.
   // =========================================================================
   const VW = 360;
-  const VH = 560;
+  const VH_MIN = 420;
+  const VH_MAX = 720;
+  const PADDLE_GAP = 36;   // 패들 중심과 바닥 사이 논리 거리 (LH - 36)
+  let LH = 560;            // 현재 논리 높이 (resizeCanvas 가 갱신)
   let dpr = 1;
+  let engineReady = false; // paddle/balls 선언 후 true — resize 중 안전 접근 가드
+
+  function syncPaddleToLayout() {
+    paddle.y = LH - PADDLE_GAP;
+    paddle.x = Math.max(paddle.w / 2 + 6, Math.min(VW - paddle.w / 2 - 6, paddle.x));
+    for (const b of balls) {
+      if (b.stuck) { b.x = paddle.x; b.y = paddle.y - paddle.h / 2 - b.r - 1; }
+    }
+  }
 
   function resizeCanvas() {
-    const rect = cabinet.getBoundingClientRect();
+    const rect = canvas.getBoundingClientRect();
+    const rw = Math.max(1, rect.width);
+    const rh = Math.max(1, rect.height);
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.max(1, Math.round(rect.width * dpr));
-    canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    canvas.width = Math.max(1, Math.round(rw * dpr));
+    canvas.height = Math.max(1, Math.round(rh * dpr));
+    LH = Math.max(VH_MIN, Math.min(VH_MAX, Math.round(VW * rh / rw)));
+    if (engineReady) syncPaddleToLayout();
   }
   window.addEventListener('resize', resizeCanvas);
-  resizeCanvas();
+  window.addEventListener('orientationchange', resizeCanvas);
+  if (typeof ResizeObserver === 'function') {
+    try { new ResizeObserver(resizeCanvas).observe(cabinet); } catch (_) {}
+  }
 
   // =========================================================================
   // 20 Original Stage Patterns (+ endless loop after 20)
@@ -1594,7 +1634,7 @@ html.pb-native.pb-banner-on .app {
 
   const paddle = {
     x: VW / 2,
-    y: VH - 46,
+    y: 560 - PADDLE_GAP, // 초기값 — resizeCanvas() → syncPaddleToLayout() 이 LH-36 으로 덮어쓴다
     baseW: 78,
     w: 78,
     h: 13,
@@ -2368,7 +2408,7 @@ html.pb-native.pb-banner-on .app {
     for (let i = drops.length - 1; i >= 0; i--) {
       const d = drops[i];
       d.y += d.vy * dt;
-      if (d.y > VH + 24) { drops.splice(i, 1); continue; }
+      if (d.y > LH + 24) { drops.splice(i, 1); continue; }
       if (
         d.y + d.h / 2 >= paddle.y - paddle.h / 2 &&
         d.y - d.h / 2 <= paddle.y + paddle.h / 2 &&
@@ -2455,7 +2495,7 @@ html.pb-native.pb-banner-on .app {
         }
 
         // Bottom out
-        if (b.y - b.r > VH + 10) {
+        if (b.y - b.r > LH + 10) {
           balls.splice(i, 1);
         }
       }
@@ -2556,10 +2596,10 @@ html.pb-native.pb-banner-on .app {
     ctx.fillRect(0, 0, cw, ch);
 
     const sx = cw / VW;
-    const sy = ch / VH;
+    const sy = ch / LH;
     const scale = Math.min(sx, sy);
     const ox = (cw - VW * scale) / 2;
-    const oy = (ch - VH * scale) / 2;
+    const oy = (ch - LH * scale) / 2;
 
     const jx = shake > 0 ? (Math.random() - 0.5) * shake * dpr : 0;
     const jy = shake > 0 ? (Math.random() - 0.5) * shake * dpr : 0;
@@ -2571,16 +2611,16 @@ html.pb-native.pb-banner-on .app {
     ctx.strokeStyle = sec.grid;
     ctx.lineWidth = 1;
     for (let gx = 36; gx < VW; gx += 36) {
-      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, VH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, LH); ctx.stroke();
     }
-    for (let gy = 40; gy < VH; gy += 40) {
+    for (let gy = 40; gy < LH; gy += 40) {
       ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(VW, gy); ctx.stroke();
     }
 
     // Side walls
     ctx.strokeStyle = sec.wall;
     ctx.lineWidth = 2;
-    ctx.strokeRect(2, 2, VW - 4, VH - 4);
+    ctx.strokeRect(2, 2, VW - 4, LH - 4);
 
     // Bricks
     for (const br of bricks) {
@@ -2821,19 +2861,20 @@ html.pb-native.pb-banner-on .app {
       else if (stageIntro < 0.4) a = stageIntro / 0.4;
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, a));
+      const introY = Math.round(LH * 0.42);
       ctx.fillStyle = 'rgba(5, 8, 18, 0.6)';
-      ctx.fillRect(0, 190, VW, 92);
+      ctx.fillRect(0, introY - 46, VW, 92);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 20px "Galmuri11", sans-serif';
-      ctx.fillText('STAGE ' + stage, VW / 2, 222);
+      ctx.fillText('STAGE ' + stage, VW / 2, introY - 14);
       ctx.fillStyle = th.accent;
       ctx.font = 'bold 15px "Galmuri11", sans-serif';
-      ctx.fillText(stageBaseName(stage), VW / 2, 248);
+      ctx.fillText(stageBaseName(stage), VW / 2, introY + 12);
       ctx.fillStyle = 'rgba(238,244,255,0.75)';
       ctx.font = 'bold 11px "Galmuri11", sans-serif';
-      ctx.fillText(stage > 20 ? ('ENDLESS LOOP ' + Math.floor((stage - 1) / STAGES.length)) : ('SECTION ' + (sectionIndex(stage) + 1) + ' / 5'), VW / 2, 270);
+      ctx.fillText(stage > 20 ? ('ENDLESS LOOP ' + Math.floor((stage - 1) / STAGES.length)) : ('SECTION ' + (sectionIndex(stage) + 1) + ' / 5'), VW / 2, introY + 34);
       ctx.restore();
     }
 
@@ -2864,7 +2905,7 @@ html.pb-native.pb-banner-on .app {
   // =========================================================================
   function clientToVirtualX(clientX) {
     const rect = canvas.getBoundingClientRect();
-    const scale = Math.min(rect.width / VW, rect.height / VH);
+    const scale = Math.min(rect.width / VW, rect.height / LH);
     const ox = (rect.width - VW * scale) / 2;
     return (clientX - rect.left - ox) / scale;
   }
@@ -3029,6 +3070,8 @@ html.pb-native.pb-banner-on .app {
   // =========================================================================
   // Initial Setup (저장값은 읽기만 한다)
   // =========================================================================
+  engineReady = true;
+  resizeCanvas();   // LH 계산 + paddle.y = LH - 36 (캔버스 실비율 기준)
   applyTheme();
   buildStage(1);
   resetBallOnPaddle();

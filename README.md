@@ -99,7 +99,7 @@ GitHub Actions 로 빌드: 저장소 push → **Actions → Build Android App (A
 
 | 메서드 | 동작 |
 |---|---|
-| `showBanner()` | `AdMob.showBanner({ adId, adSize: 'BANNER'(320×50dp), position: 'BOTTOM_CENTER', margin: 0, isTesting })`. 게임이 `syncUI()` 마다 호출하므로 **중복 호출 방지(상태 머신)** 가 들어 있음. 배너가 표시되면 `html.pb-banner-on` 클래스 + `--ad-banner-h` 로 하단 여백을 `calc(var(--ad-banner-h, 76px) + safe-area-inset-bottom + 14px)` 만큼 확보하고 `resize` 이벤트를 보내 캔버스 크기를 다시 잡음. `bannerAdSizeChanged`(SizeChanged) 리스너가 실제 배너 높이(`info.height`, dp=CSS px)를 받아 `--ad-banner-h` 를 갱신하므로 큰 배너가 떠도 조작 바를 가리지 않음. `bannerAdLoaded` 직후에도 `getBannerSize()` 로 한 번 더 보정하고 resize 재발행. |
+| `showBanner()` | `AdMob.showBanner({ adId, adSize: 'BANNER'(320×50dp), position: 'BOTTOM_CENTER', margin: 0, isTesting })`. 게임이 `syncUI()` 마다 호출하므로 **중복 호출 방지(상태 머신)** 가 들어 있음. 배너가 표시되면 `html.pb-banner-on` 클래스 + `--ad-banner-h` 로 하단 여백을 `calc(var(--ad-banner-h, 76px) + safe-area-inset-bottom + 4px)` 만큼 확보하고 `resize` 이벤트를 보내 캔버스 크기를 다시 잡음. `bannerAdSizeChanged`(SizeChanged) 리스너가 실제 배너 높이(`info.height`, dp=CSS px)를 받아 `--ad-banner-h` 를 갱신하므로 큰 배너가 떠도 조작 바를 가리지 않음. `bannerAdLoaded` 직후에도 `getBannerSize()` 로 한 번 더 보정하고 resize 재발행. |
 | `hideBanner()` | `AdMob.hideBanner()` 후 여백/클래스 해제. 다시 보일 때는 `AdMob.resumeBanner()` 로 복원. 배너 로드 중에 숨김 요청이 오면 로드 완료 후 바로 내림. |
 | `showRewarded(placement, onReward)` | `AdMob.prepareRewardVideoAd()` → `AdMob.addListener('onRewardedVideoAdReward')` → `AdMob.showRewardVideoAd()`. 보상은 **정확히 한 번** 지급(`granted` 가드: 리스너 + promise resolve 중 먼저 오는 쪽). 광고를 중간에 닫으면(`REWARDED_AD_CANCELLED`) 보상 없음. 로드 실패 시 토스트 안내. |
 | 초기화 | `requestConsentInfo()`(UMP) → 필요 시 `showConsentForm()` → `AdMob.initialize({ initializeForTesting })`. 모든 실패는 경고만 남기고 게임은 계속 진행. |
@@ -150,7 +150,7 @@ AdMob 콘솔 → **개인정보 보호 및 메시지** 에서 GDPR 메시지를 
 아이콘은 `prism-breaker-release/icon-512.png` 에서 생성했습니다. `ic_launcher_round` 는 원형 마스크, adaptive foreground 는 108dp 캔버스에 60% 크기로 배치했습니다.
 
 `android/variables.gradle`: `minSdkVersion 24`, `compileSdkVersion 36`, `targetSdkVersion 36`.
-`android/app/build.gradle`: `versionCode 3`, `versionName "1.0.2"` (v1.0.2: 게임 템포 1.5배속(`GAME_SPEED = 1.5`) — v1.0.1의 하단 AdMob 배너 BANNER(320×50)+동적 높이, 1.3배속, 소리 버튼 "소리 ON/OFF" 라벨 위에 속도만 1.3 → 1.5배로 올림. 공 스테이지1 262→393 / 스테이지20 471→706.5 / 캡 560→840 px/s, 패들 380→570 px/s, 낙하 아이템 112→168 px/s, 레이저 −520→−780 px/s·발사간격 0.42→0.28s, 서브스텝 최대 7분할(≤8)).
+`android/app/build.gradle`: `versionCode 4`, `versionName "1.0.3"` (v1.0.3: 게임판 가로 꽉 채우기 — 논리 너비 `VW=360` 고정, 논리 높이 `LH=clamp(round(VW*realH/realW), 420, 720)` 를 캔버스 실비율에 맞춰 매 resize 마다 재계산해 등비 스케일로 렌더(좌우 여백 0px, 공·벽돌 왜곡 0%). `.layout` 좌우 패딩 0 + `.cabinet` 모바일 좌우 테두리 제거, HUD 약 50px(패딩 2px·44px 버튼 유지), 조작 바 44px, 배너 위 여백 14→4px. 미니앱 원본에도 동일 반영. v1.0.2: 게임 템포 1.5배속(`GAME_SPEED = 1.5`, 공 스테이지1 393 / 스테이지20 706.5 / 캡 840 px/s, 패들 570 px/s, 서브스텝 최대 7분할).)
 ProGuard 규칙은 `android-templates/proguard-rules.pro` → `android/app/proguard-rules.pro` (release `minifyEnabled false` 기본, 켤 때 대비 AdMob/Capacitor keep 규칙 포함).
 
 ---

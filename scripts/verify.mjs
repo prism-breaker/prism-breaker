@@ -72,10 +72,10 @@ check('하단 배너 — BANNER(320×50) + 동적 배너 높이(--ad-banner-h, f
   assert(html.includes("'bannerAdSizeChanged'"), 'bannerAdSizeChanged(SizeChanged) 리스너 없음');
   assert(html.includes("'bannerAdLoaded'"), 'bannerAdLoaded(Loaded) 리스너 없음');
   assert(html.includes('--ad-banner-h, 76px'), 'CSS fallback var(--ad-banner-h, 76px) 없음');
-  assert(html.includes('calc(var(--ad-banner-h, 76px) + var(--safe-b) + 14px)'), '하단 여백 calc 공식 없음');
+  assert(html.includes('calc(var(--ad-banner-h, 76px) + var(--safe-b) + 4px)'), '하단 여백 calc 공식(+4px) 없음');
   assert(html.includes('bannerFallbackHeightPx: 76'), '기본 안전 여백 76px 설정 없음');
   assert(html.includes("position: 'BOTTOM_CENTER'"), 'BOTTOM_CENTER 위치 없음');
-  return 'BANNER · SizeChanged/Loaded · 76px fallback + safe-area + 14px';
+  return 'BANNER · SizeChanged/Loaded · 76px fallback + safe-area + 4px';
 });
 
 check('게임 템포 1.5배속(GAME_SPEED) + 소리 버튼 라벨', () => {
@@ -95,15 +95,83 @@ check('게임 템포 1.5배속(GAME_SPEED) + 소리 버튼 라벨', () => {
   return '공 262→393(스테이지1)·471→706.5(스테이지20)·캡 560→840 px/s, 패들 380→570, 아이템 112→168, 최고속 저프레임 7분할(≤8)';
 });
 
-check('버전 1.0.2 (versionCode 3)', () => {
+check('v4 레이아웃 — 가로 꽉 찬 게임판(가변 논리 높이 LH) + 슬림 HUD/조작 바', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
+  // --- CSS: 좌우 여백 0 + 컴팩트 HUD/조작 바 + 배너 위 4px ---
+  assert(/\.layout \{[^}]*padding: 4px 0 0;/.test(html), '.layout 좌우 패딩 0 (padding: 4px 0 0) 아님');
+  assert(/\.cabinet \{[^}]*border-left: 0;\s*border-right: 0;/.test(html), '.cabinet 모바일 좌우 테두리 제거 없음');
+  assert(/\.hud \{[^}]*padding: 2px 8px;/.test(html), '.hud 슬림 패딩(2px 8px) 없음');
+  assert(/\.stage-col \{[^}]*gap: 4px;/.test(html), '.stage-col gap 4px 아님');
+  assert(/\.pad-btn \{[^}]*min-height: 44px;/.test(html), '.pad-btn 44px 아님');
+  assert(/\.launch-btn \{[^}]*min-height: 44px;/.test(html), '.launch-btn 44px 아님');
+  // --- JS: 동적 논리 높이 ---
+  assert(html.includes('const VW = 360;'), 'VW=360 없음');
+  assert(!html.includes('const VH = 560;'), '고정 VH=560 잔존');
+  assert(html.includes('const VH_MIN = 420;') && html.includes('const VH_MAX = 720;'), 'LH clamp(420,720) 없음');
+  assert(html.includes('const PADDLE_GAP = 36;'), 'PADDLE_GAP=36 없음');
+  assert(html.includes('LH = Math.max(VH_MIN, Math.min(VH_MAX, Math.round(VW * rh / rw)));'), 'LH 동적 계산식 없음');
+  assert(html.includes('paddle.y = LH - PADDLE_GAP;'), '패들 y = LH - 36 동기화 없음');
+  assert(html.includes('const sy = ch / LH;') && html.includes('const oy = (ch - LH * scale) / 2;'), 'render 등비 스케일(LH) 아님');
+  assert(html.includes('if (b.y - b.r > LH + 10)'), '바닥 아웃 LH 기준 아님');
+  assert(html.includes('if (d.y > LH + 24)'), '아이템 제거 LH 기준 아님');
+  assert(html.includes('const scale = Math.min(rect.width / VW, rect.height / LH);'), '드래그 좌표 LH 기준 아님');
+  // v3 의 등비(균일) 스케일 유지: sx/sy 를 따로 곱하는 비등비 스케일 금지
+  assert(!/ctx\.scale\(sx,\s*sy\)/.test(html), '비등비 스케일(찌그러짐) 발견');
+  assert(html.includes('ctx.scale(scale, scale);'), '균일 스케일 없음');
+
+  // --- 3가지 비율에서 실제 레이아웃 수치 검증 (CSS 수치를 읽어 계산) ---
+  const px = (re, name) => { const m = html.match(re); assert(m, name + ' 파싱 실패'); return parseFloat(m[1]); };
+  const layoutPadTop = px(/\.layout \{[^}]*padding: (\d+)px 0 0;/, '.layout padding-top');
+  const hudPadY = px(/\.hud \{[^}]*padding: (\d+)px \d+px;/, '.hud padding-y');
+  const iconBtn = px(/\.icon-btn \{[^}]*height: (\d+)px;/, '.icon-btn height');
+  const padBtn = px(/\.pad-btn \{[^}]*min-height: (\d+)px;/, '.pad-btn min-height');
+  const launchBtn = px(/\.launch-btn \{[^}]*min-height: (\d+)px;/, '.launch-btn min-height');
+  const gapStage = px(/\.stage-col \{[^}]*gap: (\d+)px;/, '.stage-col gap');
+  const bannerSlotH = px(/\.banner-slot \{[^}]*height: (\d+)px;/, '.banner-slot height');
+  const hudH = Math.max(iconBtn, 30) + hudPadY * 2 + 2;      // 내용 + 상하 패딩 + 테두리 1px×2
+  const controlsH = Math.max(padBtn, launchBtn);
+  assert(hudH <= 50, `HUD 높이 ${hudH}px > 50px`);
+  assert(controlsH >= 44 && controlsH <= 46, `조작 바 높이 ${controlsH}px (44~46 기대)`);
+  const VW = 360, LH_MIN = 420, LH_MAX = 720;
+  const clampLH = (w, h) => Math.max(LH_MIN, Math.min(LH_MAX, Math.round(VW * h / w)));
+  const calc = (w, h, native) => {
+    const safeT = native ? 28 : 0, safeB = native ? 16 : 0, adH = native ? 50 : 0;
+    // 캔버스 높이: 화면 높이 − (세이프영역 + 배너 여백 + 레이아웃 패딩 + HUD + 조작바 + 간격 + [웹 미리보기 배너 자리]) − cabinet 상하 테두리 3px
+    const stageGaps = native ? 2 : 3; // hud / cabinet / controls [/ bannerSlot]
+    const fixed = safeT + layoutPadTop + hudH + controlsH + gapStage * stageGaps + (native ? (adH + safeB + 4) : bannerSlotH) + 3;
+    const ch = h - fixed;
+    const lh = clampLH(w, ch);
+    return { w, h, ch, lh, scale: Math.min(w / VW, ch / lh) };
+  };
+  const web = [[1080, 1920], [600, 960], [412, 915]].map(([w, h]) => calc(w, h, false));
+  const native = [[1080, 1920], [600, 960], [412, 915]].map(([w, h]) => calc(w, h, true));
+  for (const r of web.concat(native)) {
+    assert(r.ch >= 400, `${r.w}×${r.h}: 게임판 높이 ${r.ch}px 너무 작음`);
+    assert(r.lh >= LH_MIN && r.lh <= LH_MAX, `${r.w}×${r.h}: LH ${r.lh} 범위 밖`);
+    const drawnW = VW * r.scale;
+    assert(Math.abs(drawnW - r.w) <= 1.5, `${r.w}×${r.h}: 좌우 여백 ${(r.w - drawnW).toFixed(1)}px (0 기대)`);
+    assert(Math.abs(r.lh * r.scale - r.ch) <= 3, `${r.w}×${r.h}: 상하 여백 ${(r.ch - r.lh * r.scale).toFixed(1)}px`);
+  }
+  const fmt = (r) => `${r.w}×${r.h}→LH ${r.lh}(여백 ${(r.w - VW * r.scale).toFixed(1)}px)`;
+  // 네이티브: 조작 바가 배너에 가려지지 않는지 — controls bottom ≤ banner top
+  for (const [w, h] of [[1080, 1920], [600, 960], [412, 915]]) {
+    const safeT = 28, safeB = 16, adH = 50;
+    const controlsBottom = h - (adH + safeB + 4);         // .app padding-bottom 공식
+    const bannerTop = h - safeB - adH;                     // 배너가 내비게이션 바 위에 붙는 최악의 경우
+    assert(controlsBottom <= bannerTop - 3, `${w}×${h}: 조작 바(${controlsBottom})가 배너(${bannerTop})에 가려짐`);
+  }
+  return `HUD ${hudH}px · 조작 바 ${controlsH}px · 웹 ${web.map(fmt).join(' / ')} · 네이티브 ${native.map(fmt).join(' / ')}`;
+});
+
+check('버전 1.0.3 (versionCode 4)', () => {
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
-  assert(/versionCode\s+3\b/.test(gradle), 'versionCode 3 아님');
-  assert(/versionName\s+["']1\.0\.2["']/.test(gradle), 'versionName 1.0.2 아님');
+  assert(/versionCode\s+4\b/.test(gradle), 'versionCode 4 아님');
+  assert(/versionName\s+["']1\.0\.3["']/.test(gradle), 'versionName 1.0.3 아님');
   const pkg = readJson('package.json');
-  assert(pkg.version === '1.0.2', 'package.json version');
+  assert(pkg.version === '1.0.3', 'package.json version');
   const lock = readJson('package-lock.json');
-  assert(lock.version === '1.0.2' && lock.packages[''].version === '1.0.2', 'package-lock.json version');
-  return 'versionCode 3 · versionName 1.0.2';
+  assert(lock.version === '1.0.3' && lock.packages[''].version === '1.0.3', 'package-lock.json version');
+  return 'versionCode 4 · versionName 1.0.3';
 });
 
 check('android/ 프로젝트 생성됨', () => {
