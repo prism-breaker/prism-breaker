@@ -1,6 +1,6 @@
 {
   "name": "prism-breaker-android",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "프리즘 브레이커 (Prism Breaker) — Capacitor + AdMob Android 앱 (Google Play 출시용)",
   "license": "UNLICENSED",

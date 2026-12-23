@@ -30,8 +30,10 @@
   --font-px: "Press Start 2P", "Galmuri11", monospace;
   --font-ko-px: "Galmuri11", "Pretendard", sans-serif;
   --font-ui: "Pretendard", system-ui, -apple-system, sans-serif;
-  --safe-b: env(safe-area-inset-bottom, 0px);
-  --safe-t: env(safe-area-inset-top, 0px);
+  /* Capacitor 8 SystemBars 는 --safe-area-inset-* CSS 변수를 주입하고, WebView 는 env() 도 제공한다.
+     둘 중 실제로 값이 있는(더 큰) 쪽을 쓴다. 웹/미니앱에서는 둘 다 0px. */
+  --safe-b: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --safe-t: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
 }
 
 html[data-theme="sunset"] {
@@ -203,7 +205,8 @@ html, body {
   background: #273461;
 }
 
-.icon-btn.haptic {
+.icon-btn.haptic,
+.icon-btn.sound {
   flex-direction: column;
   gap: 1px;
   font-size: 9px;
@@ -801,15 +804,21 @@ canvas#game {
 /* =========================================================================
    [Capacitor 네이티브 전용] AdMob 배너 여백 · 토스트
    (웹/미니앱에서는 html.pb-native 클래스가 붙지 않으므로 아무 영향 없음)
+   --ad-banner-h: SizeChanged(bannerAdSizeChanged)로 받은 실제 배너 높이(CSS px).
+                  이벤트 전/실패 시 기본 76px. + 하단 안전영역(내비게이션 바) + 14px 여유.
    ========================================================================= */
 html.pb-native .banner-slot { display: none !important; }
 html.pb-native.pb-banner-on .app {
-  padding-bottom: calc(var(--safe-b) + var(--pb-banner-h, 56px));
+  height: 100%;
+  max-height: 100dvh;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding-bottom: calc(var(--ad-banner-h, 76px) + var(--safe-b) + 14px);
 }
 #pbNativeToast {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--safe-b) + var(--pb-banner-h, 56px) + 18px);
+  bottom: calc(var(--ad-banner-h, 76px) + var(--safe-b) + 32px);
   transform: translate(-50%, 12px);
   max-width: calc(100vw - 32px);
   padding: 10px 14px;
@@ -853,7 +862,7 @@ html.pb-native.pb-banner-on .app {
           </div>
         </div>
         <div class="hud-actions">
-          <button class="icon-btn on" id="btnSound" aria-label="소리 켜고 끄기" title="소리">ON</button>
+          <button class="icon-btn sound on" id="btnSound" aria-label="소리 켜고 끄기" title="소리"><span>소리</span><span>ON</span></button>
           <button class="icon-btn haptic on" id="btnHaptic" aria-label="진동 켜고 끄기" title="진동"><span>진동</span><span>ON</span></button>
           <button class="icon-btn" id="btnPause" aria-label="일시정지" title="일시정지">
             <svg viewBox="0 0 24 24"><line x1="8" y1="5" x2="8" y2="19"></line><line x1="16" y1="5" x2="16" y2="19"></line></svg>
@@ -1561,6 +1570,9 @@ html.pb-native.pb-banner-on .app {
   // =========================================================================
   // Game State
   // =========================================================================
+  // 게임 전체 템포 배율 (공 속도·패들 이동·낙하 아이템·레이저).
+  // 윤호님 요청(2026-12-23): 기존보다 1.3배속.
+  const GAME_SPEED = 1.3;
   let mode = 'title'; // title | playing | paused | clear | over | ad
   let score = 0;
   let stage = 1;
@@ -1586,7 +1598,7 @@ html.pb-native.pb-banner-on .app {
     baseW: 78,
     w: 78,
     h: 13,
-    speed: 380
+    speed: 380 * GAME_SPEED // 380 → 494 px/s (1.3배속)
   };
   let paddleGhosts = [];
 
@@ -1652,8 +1664,9 @@ html.pb-native.pb-banner-on .app {
     spAds.textContent = adsWatched + '회';
     spTheme.textContent = theme().name;
 
-    btnSound.textContent = soundOn ? 'ON' : 'OFF';
+    btnSound.innerHTML = '<span>소리</span><span>' + (soundOn ? 'ON' : 'OFF') + '</span>';
     btnSound.classList.toggle('on', soundOn);
+    btnSound.setAttribute('aria-label', soundOn ? '소리 끄기' : '소리 켜기');
 
     btnHaptic.innerHTML = '<span>진동</span><span>' + (hapticOn ? 'ON' : 'OFF') + '</span>';
     btnHaptic.classList.toggle('on', hapticOn);
@@ -1792,11 +1805,12 @@ html.pb-native.pb-banner-on .app {
   }
 
   function baseSpeed() {
-    // 1~20: 완만한 상승, 21 이후 무한 루프: 캡(560)까지 계속 점진 상승
+    // 1~20: 완만한 상승, 21 이후 무한 루프: 캡(560)까지 계속 점진 상승 — GAME_SPEED(1.3배속) 곱함
+    //   스테이지 1: 262 → 340.6 / 스테이지 20: 471 → 612.3 / 캡: 560 → 728 px/s
     const raw = stage <= 20
       ? 262 + (stage - 1) * 11
       : Math.min(560, 471 + (stage - 20) * 4);
-    return buffs.slow > 0 ? raw * 0.72 : raw;
+    return (buffs.slow > 0 ? raw * 0.72 : raw) * GAME_SPEED;
   }
 
   function launchBalls() {
@@ -1933,7 +1947,7 @@ html.pb-native.pb-banner-on .app {
     drops.push({
       x: x,
       y: y,
-      vy: 112,
+      vy: 112 * GAME_SPEED, // 112 → 145.6 px/s
       type: type,
       w: 26,
       h: 16
@@ -1965,7 +1979,7 @@ html.pb-native.pb-banner-on .app {
       spawnFloat(paddle.x, paddle.y - 18, '멀티볼!', theme().colors[1], 14);
     } else if (type === 'L') {
       buffs.laser = 9;
-      laserCooldown = 0.05;
+      laserCooldown = 0.05 / GAME_SPEED;
       spawnFloat(paddle.x, paddle.y - 18, '레이저!', theme().laser, 14);
     } else if (type === 'S') {
       buffs.slow = 8;
@@ -2328,10 +2342,10 @@ html.pb-native.pb-banner-on .app {
     if (buffs.laser > 0) {
       laserCooldown -= dt;
       if (laserCooldown <= 0) {
-        lasers.push({ x: paddle.x - paddle.w * 0.36, y: paddle.y - 6, vy: -520 });
-        lasers.push({ x: paddle.x + paddle.w * 0.36, y: paddle.y - 6, vy: -520 });
+        lasers.push({ x: paddle.x - paddle.w * 0.36, y: paddle.y - 6, vy: -520 * GAME_SPEED });
+        lasers.push({ x: paddle.x + paddle.w * 0.36, y: paddle.y - 6, vy: -520 * GAME_SPEED });
         sfx.laser();
-        laserCooldown = 0.42;
+        laserCooldown = 0.42 / GAME_SPEED;
       }
     }
 
@@ -2368,73 +2382,82 @@ html.pb-native.pb-banner-on .app {
 
     // Balls
     const targetSp = baseSpeed();
-    for (let i = balls.length - 1; i >= 0; i--) {
-      const b = balls[i];
-      if (b.stuck) {
-        b.x = paddle.x;
-        b.y = paddle.y - paddle.h / 2 - b.r - 1;
-        continue;
-      }
-
-      // Smooth speed match
-      const curSp = Math.hypot(b.vx, b.vy) || targetSp;
-      const scale = curSp + (targetSp - curSp) * Math.min(1, dt * 4);
-      b.vx = (b.vx / curSp) * scale;
-      b.vy = (b.vy / curSp) * scale;
-
-      b.trail.push({ x: b.x, y: b.y });
-      if (b.trail.length > 10) b.trail.shift();
-
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
-
-      // Walls
-      if (b.x - b.r < 4) { b.x = 4 + b.r; b.vx = Math.abs(b.vx); sfx.wall(); }
-      if (b.x + b.r > VW - 4) { b.x = VW - 4 - b.r; b.vx = -Math.abs(b.vx); sfx.wall(); }
-      if (b.y - b.r < 4) { b.y = 4 + b.r; b.vy = Math.abs(b.vy); sfx.wall(); }
-
-      // Paddle collision
-      const pyTop = paddle.y - paddle.h / 2;
-      if (
-        b.vy > 0 &&
-        b.y + b.r >= pyTop &&
-        b.y - b.r <= paddle.y + paddle.h / 2 &&
-        b.x >= paddle.x - paddle.w / 2 - b.r * 0.6 &&
-        b.x <= paddle.x + paddle.w / 2 + b.r * 0.6
-      ) {
-        const hit = (b.x - paddle.x) / (paddle.w / 2);
-        const clamped = Math.max(-0.92, Math.min(0.92, hit));
-        const angle = -Math.PI / 2 + clamped * 1.15;
-        b.vx = Math.cos(angle) * targetSp;
-        b.vy = Math.sin(angle) * targetSp;
-        b.y = pyTop - b.r - 0.5;
-        combo = 0;
-        sfx.paddle();
-        spawnParticles(b.x, pyTop, theme().accent, 6);
-      }
-
-      // Brick collision
-      for (let j = bricks.length - 1; j >= 0; j--) {
-        const br = bricks[j];
-        const nearX = Math.max(br.x, Math.min(b.x, br.x + br.w));
-        const nearY = Math.max(br.y, Math.min(b.y, br.y + br.h));
-        const dx = b.x - nearX;
-        const dy = b.y - nearY;
-        if (dx * dx + dy * dy <= b.r * b.r) {
-          if (Math.abs(dx) > Math.abs(dy)) {
-            b.vx = -b.vx;
-          } else {
-            b.vy = -b.vy;
-          }
-          if (Math.abs(b.vy) < 70) b.vy = b.vy < 0 ? -70 : 70;
-          hitBrick(br);
-          break;
+    // 터널링 방지 서브스텝: 1.3배속(최대 728px/s) × dt(최대 0.05s) = 최대 36px 이동이므로
+    // 한 서브스텝당 6px 이하로 쪼개 이동·충돌을 계산한다 (60fps에서는 1스텝 그대로).
+    const ballSubSteps = Math.max(1, Math.min(8, Math.ceil((targetSp * dt) / 6)));
+    const stepDt = dt / ballSubSteps;
+    const minBounceVy = 70 * GAME_SPEED;
+    for (let sub = 0; sub < ballSubSteps; sub++) {
+      for (let i = balls.length - 1; i >= 0; i--) {
+        const b = balls[i];
+        if (b.stuck) {
+          b.x = paddle.x;
+          b.y = paddle.y - paddle.h / 2 - b.r - 1;
+          continue;
         }
-      }
 
-      // Bottom out
-      if (b.y - b.r > VH + 10) {
-        balls.splice(i, 1);
+        // Smooth speed match
+        const curSp = Math.hypot(b.vx, b.vy) || targetSp;
+        const scale = curSp + (targetSp - curSp) * Math.min(1, stepDt * 4);
+        b.vx = (b.vx / curSp) * scale;
+        b.vy = (b.vy / curSp) * scale;
+
+        if (sub === ballSubSteps - 1) {
+          b.trail.push({ x: b.x, y: b.y });
+          if (b.trail.length > 10) b.trail.shift();
+        }
+
+        b.x += b.vx * stepDt;
+        b.y += b.vy * stepDt;
+
+        // Walls
+        if (b.x - b.r < 4) { b.x = 4 + b.r; b.vx = Math.abs(b.vx); sfx.wall(); }
+        if (b.x + b.r > VW - 4) { b.x = VW - 4 - b.r; b.vx = -Math.abs(b.vx); sfx.wall(); }
+        if (b.y - b.r < 4) { b.y = 4 + b.r; b.vy = Math.abs(b.vy); sfx.wall(); }
+
+        // Paddle collision
+        const pyTop = paddle.y - paddle.h / 2;
+        if (
+          b.vy > 0 &&
+          b.y + b.r >= pyTop &&
+          b.y - b.r <= paddle.y + paddle.h / 2 &&
+          b.x >= paddle.x - paddle.w / 2 - b.r * 0.6 &&
+          b.x <= paddle.x + paddle.w / 2 + b.r * 0.6
+        ) {
+          const hit = (b.x - paddle.x) / (paddle.w / 2);
+          const clamped = Math.max(-0.92, Math.min(0.92, hit));
+          const angle = -Math.PI / 2 + clamped * 1.15;
+          b.vx = Math.cos(angle) * targetSp;
+          b.vy = Math.sin(angle) * targetSp;
+          b.y = pyTop - b.r - 0.5;
+          combo = 0;
+          sfx.paddle();
+          spawnParticles(b.x, pyTop, theme().accent, 6);
+        }
+
+        // Brick collision
+        for (let j = bricks.length - 1; j >= 0; j--) {
+          const br = bricks[j];
+          const nearX = Math.max(br.x, Math.min(b.x, br.x + br.w));
+          const nearY = Math.max(br.y, Math.min(b.y, br.y + br.h));
+          const dx = b.x - nearX;
+          const dy = b.y - nearY;
+          if (dx * dx + dy * dy <= b.r * b.r) {
+            if (Math.abs(dx) > Math.abs(dy)) {
+              b.vx = -b.vx;
+            } else {
+              b.vy = -b.vy;
+            }
+            if (Math.abs(b.vy) < minBounceVy) b.vy = b.vy < 0 ? -minBounceVy : minBounceVy;
+            hitBrick(br);
+            break;
+          }
+        }
+
+        // Bottom out
+        if (b.y - b.r > VH + 10) {
+          balls.splice(i, 1);
+        }
       }
     }
 
@@ -3060,16 +3083,22 @@ html.pb-native.pb-banner-on .app {
     isTesting: true,             // 실제 ID 로 교체하면 false
     enableUmpConsent: true,      // EEA/UK 동의 메시지(AdMob → 개인정보 보호 및 메시지)를 만든 경우 true
     bannerMargin: 0,
-    bannerReservedHeightPx: 56   // 하단 배너가 덮는 영역만큼 게임 화면 아래 여백 확보
+    // SizeChanged(bannerAdSizeChanged) 이벤트가 오기 전/실패 시 기본 안전 여백(CSS px).
+    // 이 값은 CSS 의 var(--ad-banner-h, 76px) 와 같다.
+    bannerFallbackHeightPx: 76
   };
   window.PRISM_ADMOB_CONFIG = ADMOB_CONFIG; // 콘솔 디버깅용
 
-  var EVENT_REWARDED = 'onRewardedVideoAdReward'; // RewardAdPluginEvents.Rewarded
+  var EVENT_REWARDED = 'onRewardedVideoAdReward';       // RewardAdPluginEvents.Rewarded
+  var EVENT_BANNER_SIZE = 'bannerAdSizeChanged';        // BannerAdPluginEvents.SizeChanged
+  var EVENT_BANNER_LOADED = 'bannerAdLoaded';           // BannerAdPluginEvents.Loaded
 
   var initPromise = null;
   var bannerWanted = true;
   var bannerShown = false;
+  var bannerCreated = false;   // AdMob.showBanner 가 AdView 를 만든 상태 (이후엔 resumeBanner 로 다시 표시)
   var bannerBusy = false;
+  var bannerListenersBound = false;
   var rewardedBusy = false;
   var toastTimer = null;
 
@@ -3092,6 +3121,47 @@ html.pb-native.pb-banner-on .app {
   function refreshLayout() {
     document.documentElement.classList.toggle('pb-banner-on', !!bannerShown);
     try { window.dispatchEvent(new Event('resize')); } catch (e) { /* 구형 WebView 무시 */ }
+  }
+
+  // 실제 배너 높이(CSS px)를 --ad-banner-h 에 반영한다.
+  //   info.height 는 안드로이드 dp 인데 WebView 의 CSS px 과 같은 단위다.
+  //   0 이하(숨김·실패·미확인)면 기본 안전 여백(76px)을 유지한다.
+  function applyBannerHeight(heightCssPx) {
+    var valid = (typeof heightCssPx === 'number' && isFinite(heightCssPx) && heightCssPx > 0);
+    var h = valid ? Math.ceil(heightCssPx) : ADMOB_CONFIG.bannerFallbackHeightPx;
+    document.documentElement.style.setProperty('--ad-banner-h', h + 'px');
+    refreshLayout();
+  }
+
+  function bindBannerListeners() {
+    if (bannerListenersBound || typeof AdMob.addListener !== 'function') return;
+    bannerListenersBound = true;
+    // SizeChanged: 배너가 화면에 실제로 자리 잡은 높이. 이 순간마다 여백을 다시 맞춘다.
+    try {
+      Promise.resolve(AdMob.addListener(EVENT_BANNER_SIZE, function (info) {
+        if (info && info.height > 0) {
+          applyBannerHeight(info.height);
+        } else {
+          refreshLayout();
+        }
+      })).catch(function (err) { console.warn('[PrismAdBridge] SizeChanged 리스너 등록 실패(계속 진행):', err); });
+    } catch (err) {
+      console.warn('[PrismAdBridge] SizeChanged 리스너 등록 실패(계속 진행):', err);
+    }
+    // Loaded: 로드 직후 캔버스 재계산 + 실제 배너 크기 한 번 더 확인(SizeChanged 누락 대비).
+    try {
+      Promise.resolve(AdMob.addListener(EVENT_BANNER_LOADED, function () {
+        refreshLayout();
+        if (typeof AdMob.getBannerSize === 'function') {
+          Promise.resolve(AdMob.getBannerSize()).then(function (size) {
+            if (size && size.height > 0) applyBannerHeight(size.height);
+            refreshLayout();
+          }).catch(function () { /* 크기 조회 실패는 무시 */ });
+        }
+      })).catch(function (err) { console.warn('[PrismAdBridge] Loaded 리스너 등록 실패(계속 진행):', err); });
+    } catch (err) {
+      console.warn('[PrismAdBridge] Loaded 리스너 등록 실패(계속 진행):', err);
+    }
   }
 
   function bumpAdsWatched() {
@@ -3134,10 +3204,11 @@ html.pb-native.pb-banner-on .app {
   // ===== 초기화 (+ UMP 동의) =============================================
   async function initAds() {
     document.documentElement.classList.add('pb-native');
-    document.documentElement.style.setProperty('--pb-banner-h', ADMOB_CONFIG.bannerReservedHeightPx + 'px');
+    document.documentElement.style.setProperty('--ad-banner-h', ADMOB_CONFIG.bannerFallbackHeightPx + 'px');
     var slot = document.getElementById('bannerSlot');
     if (slot) slot.classList.add('hidden'); // 웹용 미리보기 자리 숨김 (실제 배너는 네이티브가 그림)
     polishNativeLabels();
+    bindBannerListeners(); // showBanner 전에 반드시 등록해야 첫 SizeChanged 를 놓치지 않는다.
 
     try {
       if (ADMOB_CONFIG.enableUmpConsent && typeof AdMob.requestConsentInfo === 'function') {
@@ -3185,13 +3256,19 @@ html.pb-native.pb-banner-on .app {
     try {
       await ensureInit();
       if (!bannerWanted) return;
-      await AdMob.showBanner({
-        adId: ADMOB_CONFIG.bannerAdId,       // TODO_REAL_AD_ID (배너)
-        adSize: 'ADAPTIVE_BANNER',           // BannerAdSize.ADAPTIVE_BANNER
-        position: 'BOTTOM_CENTER',           // BannerAdPosition.BOTTOM_CENTER
-        margin: ADMOB_CONFIG.bannerMargin,
-        isTesting: !!ADMOB_CONFIG.isTesting
-      });
+      if (bannerCreated && typeof AdMob.resumeBanner === 'function') {
+        // hideBanner 로 숨겼던 배너를 다시 표시(Adapter: resumeBanner 가 VISIBLE 로 돌리고 SizeChanged 를 다시 보낸다)
+        await AdMob.resumeBanner();
+      } else {
+        await AdMob.showBanner({
+          adId: ADMOB_CONFIG.bannerAdId,       // TODO_REAL_AD_ID (배너)
+          adSize: 'BANNER',                    // BannerAdSize.BANNER — 표준 320×50dp 슬림 배너
+          position: 'BOTTOM_CENTER',           // BannerAdPosition.BOTTOM_CENTER
+          margin: ADMOB_CONFIG.bannerMargin,
+          isTesting: !!ADMOB_CONFIG.isTesting
+        });
+        bannerCreated = true;
+      }
       if (!bannerWanted) {
         // 광고를 띄우는 사이에 사용자가 배너를 껐다면 바로 내린다.
         try { await AdMob.hideBanner(); } catch (e2) { /* ignore */ }

@@ -65,6 +65,40 @@ check('www/index.html — 게임 본체 + AdMob 네이티브 브리지', () => {
   return `${(html.length / 1024).toFixed(1)} KB`;
 });
 
+check('하단 배너 — BANNER(320×50) + 동적 배너 높이(--ad-banner-h, fallback 76px)', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
+  assert(html.includes("adSize: 'BANNER'"), "adSize: 'BANNER' 없음");
+  assert(!html.includes("adSize: 'ADAPTIVE_BANNER'"), 'ADAPTIVE_BANNER 잔존');
+  assert(html.includes("'bannerAdSizeChanged'"), 'bannerAdSizeChanged(SizeChanged) 리스너 없음');
+  assert(html.includes("'bannerAdLoaded'"), 'bannerAdLoaded(Loaded) 리스너 없음');
+  assert(html.includes('--ad-banner-h, 76px'), 'CSS fallback var(--ad-banner-h, 76px) 없음');
+  assert(html.includes('calc(var(--ad-banner-h, 76px) + var(--safe-b) + 14px)'), '하단 여백 calc 공식 없음');
+  assert(html.includes('bannerFallbackHeightPx: 76'), '기본 안전 여백 76px 설정 없음');
+  assert(html.includes("position: 'BOTTOM_CENTER'"), 'BOTTOM_CENTER 위치 없음');
+  return 'BANNER · SizeChanged/Loaded · 76px fallback + safe-area + 14px';
+});
+
+check('게임 템포 1.3배속(GAME_SPEED) + 소리 버튼 라벨', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
+  assert(html.includes('const GAME_SPEED = 1.3;'), 'GAME_SPEED = 1.3 없음');
+  assert(html.includes('speed: 380 * GAME_SPEED'), '패들 속도 1.3배 아님');
+  assert(html.includes('vy: 112 * GAME_SPEED'), '낙하 아이템 속도 1.3배 아님');
+  assert(html.includes('vy: -520 * GAME_SPEED'), '레이저 속도 1.3배 아님');
+  assert(/function baseSpeed\(\)[\s\S]*?\* GAME_SPEED;/.test(html), 'baseSpeed 1.3배 아님');
+  assert(html.includes('const ballSubSteps = Math.max(1, Math.min(8, Math.ceil((targetSp * dt) / 6)));'), '터널링 방지 서브스텝 없음');
+  assert(html.includes('<span>소리</span><span>'), '소리 버튼 라벨(소리 ON/OFF) 없음');
+  return '공 262→340.6(스테이지1)·471→612.3(스테이지20)·캡 560→728 px/s, 패들 380→494, 아이템 112→145.6';
+});
+
+check('버전 1.0.1 (versionCode 2)', () => {
+  const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
+  assert(/versionCode\s+2\b/.test(gradle), 'versionCode 2 아님');
+  assert(/versionName\s+["']1\.0\.1["']/.test(gradle), 'versionName 1.0.1 아님');
+  const pkg = readJson('package.json');
+  assert(pkg.version === '1.0.1', 'package.json version');
+  return 'versionCode 2 · versionName 1.0.1';
+});
+
 check('android/ 프로젝트 생성됨', () => {
   const manifest = path.join(ROOT, 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
   assert(fs.existsSync(manifest), 'android/app/src/main/AndroidManifest.xml 없음 — setup-android.sh 실행 필요');
@@ -112,8 +146,12 @@ check('.github/workflows/build-android.yml 존재', () => {
   const p = path.join(ROOT, '.github', 'workflows', 'build-android.yml');
   assert(fs.existsSync(p), '누락');
   const text = fs.readFileSync(p, 'utf8');
-  assert(text.includes('assembleDebug'), 'assembleDebug 단계 없음');
-  assert(text.includes('bundleRelease'), 'bundleRelease 단계 없음');
+  // 워크플로우는 scripts/ci-android-build.sh 를 호출하고, 그 안에서 assembleDebug / bundleRelease 를 실행한다.
+  const buildScript = fs.readFileSync(path.join(ROOT, 'scripts', 'ci-android-build.sh'), 'utf8');
+  assert(text.includes('ci-android-build.sh'), 'ci-android-build.sh 호출 없음');
+  assert(text.includes('app-debug.apk'), 'debug APK 업로드 경로 없음');
+  assert(buildScript.includes('assembleDebug'), 'assembleDebug 단계 없음');
+  assert(buildScript.includes('bundleRelease'), 'bundleRelease 단계 없음');
   return 'debug APK + release AAB 워크플로우';
 });
 
