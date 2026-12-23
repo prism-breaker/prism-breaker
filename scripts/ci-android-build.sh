@@ -8,6 +8,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# GitHub-hosted ubuntu 러너에는 Android SDK가 미리 설치되어 있음 (setup-android 액션 불필요)
+export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+if ! command -v sdkmanager > /dev/null 2>&1; then
+  SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1 || true)"
+  if [ -z "$SDKMANAGER" ]; then echo "sdkmanager를 찾을 수 없습니다: $ANDROID_HOME"; exit 1; fi
+  export PATH="$(dirname "$SDKMANAGER"):$PATH"
+fi
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+echo "ANDROID_HOME=$ANDROID_HOME / sdkmanager=$(command -v sdkmanager)"
+
 echo "== [1/5] Android SDK (platform-tools, android-36, build-tools 36.0.0) =="
 ( yes | sdkmanager --licenses > /dev/null 2>&1 || true )
 sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" | tail -5
