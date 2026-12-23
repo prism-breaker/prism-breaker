@@ -78,25 +78,32 @@ check('하단 배너 — BANNER(320×50) + 동적 배너 높이(--ad-banner-h, f
   return 'BANNER · SizeChanged/Loaded · 76px fallback + safe-area + 14px';
 });
 
-check('게임 템포 1.3배속(GAME_SPEED) + 소리 버튼 라벨', () => {
+check('게임 템포 1.5배속(GAME_SPEED) + 소리 버튼 라벨', () => {
   const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
-  assert(html.includes('const GAME_SPEED = 1.3;'), 'GAME_SPEED = 1.3 없음');
-  assert(html.includes('speed: 380 * GAME_SPEED'), '패들 속도 1.3배 아님');
-  assert(html.includes('vy: 112 * GAME_SPEED'), '낙하 아이템 속도 1.3배 아님');
-  assert(html.includes('vy: -520 * GAME_SPEED'), '레이저 속도 1.3배 아님');
-  assert(/function baseSpeed\(\)[\s\S]*?\* GAME_SPEED;/.test(html), 'baseSpeed 1.3배 아님');
+  assert(html.includes('const GAME_SPEED = 1.5;'), 'GAME_SPEED = 1.5 없음');
+  assert(html.includes('speed: 380 * GAME_SPEED'), '패들 속도 1.5배 아님');
+  assert(html.includes('vy: 112 * GAME_SPEED'), '낙하 아이템 속도 1.5배 아님');
+  assert(html.includes('vy: -520 * GAME_SPEED'), '레이저 속도 1.5배 아님');
+  assert(/function baseSpeed\(\)[\s\S]*?\* GAME_SPEED;/.test(html), 'baseSpeed 1.5배 아님');
   assert(html.includes('const ballSubSteps = Math.max(1, Math.min(8, Math.ceil((targetSp * dt) / 6)));'), '터널링 방지 서브스텝 없음');
+  // 최고속(캡 560×1.5=840 px/s) × 최대 dt 0.05s = 42px → 7분할(≤8), 스텝당 6px 이하
+  const maxStepPx = 560 * 1.5 * 0.05;
+  const needSteps = Math.ceil(maxStepPx / 6);
+  assert(needSteps <= 8, `서브스텝 상한 부족: 최고속에서 ${needSteps}분할 필요`);
+  assert(maxStepPx / needSteps <= 6 + 1e-9, '스텝당 6px 초과');
   assert(html.includes('<span>소리</span><span>'), '소리 버튼 라벨(소리 ON/OFF) 없음');
-  return '공 262→340.6(스테이지1)·471→612.3(스테이지20)·캡 560→728 px/s, 패들 380→494, 아이템 112→145.6';
+  return '공 262→393(스테이지1)·471→706.5(스테이지20)·캡 560→840 px/s, 패들 380→570, 아이템 112→168, 최고속 저프레임 7분할(≤8)';
 });
 
-check('버전 1.0.1 (versionCode 2)', () => {
+check('버전 1.0.2 (versionCode 3)', () => {
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
-  assert(/versionCode\s+2\b/.test(gradle), 'versionCode 2 아님');
-  assert(/versionName\s+["']1\.0\.1["']/.test(gradle), 'versionName 1.0.1 아님');
+  assert(/versionCode\s+3\b/.test(gradle), 'versionCode 3 아님');
+  assert(/versionName\s+["']1\.0\.2["']/.test(gradle), 'versionName 1.0.2 아님');
   const pkg = readJson('package.json');
-  assert(pkg.version === '1.0.1', 'package.json version');
-  return 'versionCode 2 · versionName 1.0.1';
+  assert(pkg.version === '1.0.2', 'package.json version');
+  const lock = readJson('package-lock.json');
+  assert(lock.version === '1.0.2' && lock.packages[''].version === '1.0.2', 'package-lock.json version');
+  return 'versionCode 3 · versionName 1.0.2';
 });
 
 check('android/ 프로젝트 생성됨', () => {

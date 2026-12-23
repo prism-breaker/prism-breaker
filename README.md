@@ -150,7 +150,7 @@ AdMob 콘솔 → **개인정보 보호 및 메시지** 에서 GDPR 메시지를 
 아이콘은 `prism-breaker-release/icon-512.png` 에서 생성했습니다. `ic_launcher_round` 는 원형 마스크, adaptive foreground 는 108dp 캔버스에 60% 크기로 배치했습니다.
 
 `android/variables.gradle`: `minSdkVersion 24`, `compileSdkVersion 36`, `targetSdkVersion 36`.
-`android/app/build.gradle`: `versionCode 2`, `versionName "1.0.1"` (v1.0.1: 하단 AdMob 배너 BANNER(320×50) + 실제 배너 높이 동적 반영, 게임 템포 1.3배속(`GAME_SPEED`), 소리 버튼 "소리 ON/OFF" 라벨).
+`android/app/build.gradle`: `versionCode 3`, `versionName "1.0.2"` (v1.0.2: 게임 템포 1.5배속(`GAME_SPEED = 1.5`) — v1.0.1의 하단 AdMob 배너 BANNER(320×50)+동적 높이, 1.3배속, 소리 버튼 "소리 ON/OFF" 라벨 위에 속도만 1.3 → 1.5배로 올림. 공 스테이지1 262→393 / 스테이지20 471→706.5 / 캡 560→840 px/s, 패들 380→570 px/s, 낙하 아이템 112→168 px/s, 레이저 −520→−780 px/s·발사간격 0.42→0.28s, 서브스텝 최대 7분할(≤8)).
 ProGuard 규칙은 `android-templates/proguard-rules.pro` → `android/app/proguard-rules.pro` (release `minifyEnabled false` 기본, 켤 때 대비 AdMob/Capacitor keep 규칙 포함).
 
 ---

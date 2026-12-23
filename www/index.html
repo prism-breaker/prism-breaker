@@ -1571,8 +1571,8 @@ html.pb-native.pb-banner-on .app {
   // Game State
   // =========================================================================
   // 게임 전체 템포 배율 (공 속도·패들 이동·낙하 아이템·레이저).
-  // 윤호님 요청(2026-12-23): 기존보다 1.3배속.
-  const GAME_SPEED = 1.3;
+  // 윤호님 요청(2026-12-23): 기존보다 1.5배속 (v3: 1.3 → 1.5).
+  const GAME_SPEED = 1.5;
   let mode = 'title'; // title | playing | paused | clear | over | ad
   let score = 0;
   let stage = 1;
@@ -1598,7 +1598,7 @@ html.pb-native.pb-banner-on .app {
     baseW: 78,
     w: 78,
     h: 13,
-    speed: 380 * GAME_SPEED // 380 → 494 px/s (1.3배속)
+    speed: 380 * GAME_SPEED // 380 → 570 px/s (1.5배속)
   };
   let paddleGhosts = [];
 
@@ -1805,8 +1805,8 @@ html.pb-native.pb-banner-on .app {
   }
 
   function baseSpeed() {
-    // 1~20: 완만한 상승, 21 이후 무한 루프: 캡(560)까지 계속 점진 상승 — GAME_SPEED(1.3배속) 곱함
-    //   스테이지 1: 262 → 340.6 / 스테이지 20: 471 → 612.3 / 캡: 560 → 728 px/s
+    // 1~20: 완만한 상승, 21 이후 무한 루프: 캡(560)까지 계속 점진 상승 — GAME_SPEED(1.5배속) 곱함
+    //   스테이지 1: 262 → 393 / 스테이지 20: 471 → 706.5 / 캡: 560 → 840 px/s
     const raw = stage <= 20
       ? 262 + (stage - 1) * 11
       : Math.min(560, 471 + (stage - 20) * 4);
@@ -1947,7 +1947,7 @@ html.pb-native.pb-banner-on .app {
     drops.push({
       x: x,
       y: y,
-      vy: 112 * GAME_SPEED, // 112 → 145.6 px/s
+      vy: 112 * GAME_SPEED, // 112 → 168 px/s
       type: type,
       w: 26,
       h: 16
@@ -2382,8 +2382,8 @@ html.pb-native.pb-banner-on .app {
 
     // Balls
     const targetSp = baseSpeed();
-    // 터널링 방지 서브스텝: 1.3배속(최대 728px/s) × dt(최대 0.05s) = 최대 36px 이동이므로
-    // 한 서브스텝당 6px 이하로 쪼개 이동·충돌을 계산한다 (60fps에서는 1스텝 그대로).
+    // 터널링 방지 서브스텝: 1.5배속(최대 840px/s) × dt(최대 0.05s) = 최대 42px 이동이므로
+    // 한 서브스텝당 6px 이하로 쪼개 이동·충돌을 계산한다 (최대 7분할 ≤ 8, 60fps 최고속은 14px → 3분할).
     const ballSubSteps = Math.max(1, Math.min(8, Math.ceil((targetSp * dt) / 6)));
     const stepDt = dt / ballSubSteps;
     const minBounceVy = 70 * GAME_SPEED;
