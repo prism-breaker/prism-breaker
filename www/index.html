@@ -3090,14 +3090,21 @@ html.pb-native.pb-banner-on .app {
        @capacitor-community/admob 호출로 교체합니다.
        (네이티브 WebView 에서는 번들러 없이 window.Capacitor.Plugins.AdMob 으로 호출)
 
-     ▶ 출시 전 교체할 곳 (편집기에서 "TODO_REAL_AD_ID" 를 검색하세요)
-       1) 아래 ADMOB_CONFIG.bannerAdId   ← AdMob 배너 광고 단위 ID
-       2) 아래 ADMOB_CONFIG.rewardedAdId ← AdMob 보상형 광고 단위 ID
-       3) android/app/src/main/AndroidManifest.xml 의
-          com.google.android.gms.ads.APPLICATION_ID ← AdMob 앱 ID
-       세 곳 모두 실제 ID 로 바꾼 뒤 ADMOB_CONFIG.isTesting 을 false 로 바꾸세요.
-       (지금 들어 있는 값은 Google 공식 테스트 ID 입니다 — 개발 중 실제 광고 클릭 금지)
+     ▶ AdMob ID (2026-12-23 실제 발급값 반영 완료)
+       1) 아래 ADMOB_CONFIG.bannerAdId   = ca-app-pub-7354027962185024/3231724333  (banner_bottom)
+       2) 아래 ADMOB_CONFIG.rewardedAdId = ca-app-pub-7354027962185024/2632958535  (rewarded_continue)
+       3) android/app/src/main/AndroidManifest.xml 의 APPLICATION_ID
+          = ca-app-pub-7354027962185024~5300172833
+     ▶ 테스트/릴리스 광고 자동 분기 (무효 트래픽·AdMob 계정 정지 방지)
+       · 디버그 APK(assembleDebug)  → isTesting: true  (Google 공식 테스트 광고 단위로 요청 — 실제 광고 노출 없음)
+       · 릴리스 AAB(bundleRelease)  → isTesting: false (실제 광고 단위로 요청)
+       분기 값은 아래 admob-build-mode.js 의 window.PRISM_ADMOB_IS_TESTING 이며,
+       Gradle 빌드 타입별 에셋 오버레이가 자동 선택한다:
+         android/app/src/debug/assets/public/admob-build-mode.js   → true
+         android/app/src/release/assets/public/admob-build-mode.js → false
+       (www/admob-build-mode.js 기본값은 안전하게 true — 파일이 없으면 테스트 광고)
      ========================================================================= -->
+<script src="admob-build-mode.js"></script>
 <script id="prism-admob-native">
 (function () {
   'use strict';
@@ -3116,14 +3123,20 @@ html.pb-native.pb-banner-on .app {
     return;
   }
 
-  // ===== 광고 설정 (출시 전 실제 값으로 교체) =============================
+  // ===== 광고 설정 (2026-12-23 실제 AdMob ID 반영) =========================
   var ADMOB_CONFIG = {
-    // Google 공식 Android 테스트 광고 단위 ID (개발·검증용)
-    bannerAdId: 'ca-app-pub-3940256099942544/6300978111',   // TODO_REAL_AD_ID (배너 광고 단위)
-    rewardedAdId: 'ca-app-pub-3940256099942544/5224354917', // TODO_REAL_AD_ID (보상형 광고 단위)
+    // 프리즘 브레이커 실제 AdMob 광고 단위 ID
+    bannerAdId: 'ca-app-pub-7354027962185024/3231724333',   // banner_bottom
+    rewardedAdId: 'ca-app-pub-7354027962185024/2632958535', // rewarded_continue
     // AdMob App ID(앱 단위)는 android/app/src/main/AndroidManifest.xml 의 APPLICATION_ID meta-data.
-    //   테스트용: ca-app-pub-3940256099942544~3347511713   // TODO_REAL_AD_ID (앱 ID)
-    isTesting: true,             // 실제 ID 로 교체하면 false
+    //   실제 앱 ID: ca-app-pub-7354027962185024~5300172833
+    // 테스트/릴리스 분기 — admob-build-mode.js 가 window.PRISM_ADMOB_IS_TESTING 을 정의한다.
+    //   · 디버그 APK(assembleDebug): true  → @capacitor-community/admob 이 Google 공식 테스트 광고 단위로 요청
+    //       (AdViewIdHelper.getFinalAdId: isTesting && !isTestDevice → 공식 테스트 ID)
+    //       → 실제 광고 단위로 요청하지 않으므로 무효 트래픽·계정 정지 위험 없음
+    //   · 릴리스 AAB(bundleRelease): false → 실제 광고 단위로 요청
+    //   · 플래그가 없으면(웹 미리보기 등) 안전하게 테스트(true)로 동작한다.
+    isTesting: (typeof window.PRISM_ADMOB_IS_TESTING === 'boolean') ? window.PRISM_ADMOB_IS_TESTING : true,
     enableUmpConsent: true,      // EEA/UK 동의 메시지(AdMob → 개인정보 보호 및 메시지)를 만든 경우 true
     bannerMargin: 0,
     // SizeChanged(bannerAdSizeChanged) 이벤트가 오기 전/실패 시 기본 안전 여백(CSS px).
@@ -3131,6 +3144,7 @@ html.pb-native.pb-banner-on .app {
     bannerFallbackHeightPx: 76
   };
   window.PRISM_ADMOB_CONFIG = ADMOB_CONFIG; // 콘솔 디버깅용
+  console.log('[PrismAdBridge] AdMob ads mode:', ADMOB_CONFIG.isTesting ? 'TEST (Google 테스트 광고 단위)' : 'RELEASE (실제 광고 단위)');
 
   var EVENT_REWARDED = 'onRewardedVideoAdReward';       // RewardAdPluginEvents.Rewarded
   var EVENT_BANNER_SIZE = 'bannerAdSizeChanged';        // BannerAdPluginEvents.SizeChanged
@@ -3304,7 +3318,7 @@ html.pb-native.pb-banner-on .app {
         await AdMob.resumeBanner();
       } else {
         await AdMob.showBanner({
-          adId: ADMOB_CONFIG.bannerAdId,       // TODO_REAL_AD_ID (배너)
+          adId: ADMOB_CONFIG.bannerAdId,       // 실제 배너 광고 단위 ID (banner_bottom)
           adSize: 'BANNER',                    // BannerAdSize.BANNER — 표준 320×50dp 슬림 배너
           position: 'BOTTOM_CENTER',           // BannerAdPosition.BOTTOM_CENTER
           margin: ADMOB_CONFIG.bannerMargin,
@@ -3347,7 +3361,7 @@ html.pb-native.pb-banner-on .app {
       await ensureInit();
       try {
         await AdMob.prepareRewardVideoAd({
-          adId: ADMOB_CONFIG.rewardedAdId,   // TODO_REAL_AD_ID (보상형)
+          adId: ADMOB_CONFIG.rewardedAdId,   // 실제 보상형 광고 단위 ID (rewarded_continue)
           isTesting: !!ADMOB_CONFIG.isTesting
         });
       } catch (loadErr) {

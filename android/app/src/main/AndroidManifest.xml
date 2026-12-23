@@ -9,10 +9,14 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- ★ AdMob 앱 ID (Google 공식 테스트 ID). 출시 전 본인 AdMob 앱 ID 로 교체: TODO_REAL_AD_ID -->
+        <!-- ★ AdMob 앱 ID — 프리즘 브레이커 실제 앱 ID (2026-12-23 발급)
+             광고 단위(배너/보상형) 선택과 테스트/릴리스 분기는 www/index.html 의
+             ADMOB_CONFIG + admob-build-mode.js 가 담당한다.
+             · 디버그 APK(assembleDebug): isTesting=true  → Google 공식 테스트 광고 단위로 요청 (실제 광고 노출 없음)
+             · 릴리스 AAB(bundleRelease): isTesting=false → www/index.html 의 실제 광고 단위로 요청 -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-7354027962185024~5300172833" />
 
 
         <activity

@@ -16,9 +16,12 @@ prism-breaker-android/
 ├── package.json                     # Capacitor 8 + admob 8, 편의 스크립트
 ├── capacitor.config.json            # appId com.yunho.prismbreaker / appName 프리즘 브레이커 / webDir www
 ├── www/
-│   └── index.html                   # 게임 본체 + 네이티브 AdMob 브리지 (모의 광고 fallback 포함)
+│   ├── index.html                   # 게임 본체 + 네이티브 AdMob 브리지 (모의 광고 fallback 포함)
+│   └── admob-build-mode.js          # AdMob 테스트/릴리스 기본 플래그 (true=테스트·안전)
 ├── android/                         # `npx cap add android` 로 생성 후 템플릿 적용 완료 (바로 빌드 가능)
-│   ├── app/src/main/AndroidManifest.xml   # 권한 3종 + AdMob APPLICATION_ID (테스트 ID)
+│   ├── app/src/main/AndroidManifest.xml   # 권한 3종 + AdMob APPLICATION_ID (실제 앱 ID)
+│   ├── app/src/debug/assets/public/admob-build-mode.js     # 디버그 APK → 테스트 광고 (isTesting=true)
+│   ├── app/src/release/assets/public/admob-build-mode.js   # 릴리스 AAB → 실제 광고 (isTesting=false)
 │   ├── app/src/main/res/mipmap-*/         # ic_launcher(.png/_round/_foreground) 5해상도
 │   ├── app/src/main/res/drawable*/splash.png
 │   ├── app/src/main/assets/public/index.html   # www 복사본 (cap sync 산출물)
@@ -33,7 +36,8 @@ prism-breaker-android/
 │   ├── apply-android-templates.mjs  # 아이콘·매니페스트·ProGuard·버전 적용 (반복 실행 안전)
 │   └── verify.mjs                   # 빌드 없이 프로젝트 자체 점검 (`npm run verify`)
 ├── docs/
-│   ├── privacy-policy.html          # 개인정보처리방침 사본 (GitHub Pages 공개용)
+│   ├── privacy-policy.html          # 개인정보처리방침 사본 (GitHub Pages 공개용 — 개발자 윤 팩토리·hobangme@gmail.com·2026-12-23)
+│   ├── app-ads.txt                  # AdMob app-ads.txt (google.com, pub-7354027962185024, DIRECT, f08c47fec0942fa0)
 │   ├── index.html                   # 방침 링크 페이지
 │   └── .nojekyll
 ├── .github/workflows/build-android.yml   # 클라우드 빌드 (debug APK + 선택 release AAB)
@@ -105,14 +109,26 @@ GitHub Actions 로 빌드: 저장소 push → **Actions → Build Android App (A
 | 초기화 | `requestConsentInfo()`(UMP) → 필요 시 `showConsentForm()` → `AdMob.initialize({ initializeForTesting })`. 모든 실패는 경고만 남기고 게임은 계속 진행. |
 | 네이티브 문구 정리 | 웹 미리보기 문구("모의 광고 시청", "배너 자리 숨기기/보기", "수익화 미리보기")를 실제 앱 문구로 치환하고 개발자용 패널 설명을 사용자용 안내로 교체. |
 
-### 교체할 ID (편집기에서 `TODO_REAL_AD_ID` 검색)
+### AdMob ID (2026-12-23 실제 발급값 반영 완료) · 테스트/릴리스 자동 분기
 
-| 위치 | 현재 값 (Google 공식 테스트 ID) |
+| 위치 | 값 |
 |---|---|
-| `www/index.html` → `ADMOB_CONFIG.bannerAdId` | `ca-app-pub-3940256099942544/6300978111` |
-| `www/index.html` → `ADMOB_CONFIG.rewardedAdId` | `ca-app-pub-3940256099942544/5224354917` |
-| `android/app/src/main/AndroidManifest.xml` → `APPLICATION_ID` | `ca-app-pub-3940256099942544~3347511713` |
-| `www/index.html` → `ADMOB_CONFIG.isTesting` | `true` → 실제 ID 넣으면 `false` |
+| `www/index.html` → `ADMOB_CONFIG.bannerAdId` | `ca-app-pub-7354027962185024/3231724333` (`banner_bottom`) |
+| `www/index.html` → `ADMOB_CONFIG.rewardedAdId` | `ca-app-pub-7354027962185024/2632958535` (`rewarded_continue`) |
+| `android/app/src/main/AndroidManifest.xml` → `APPLICATION_ID` | `ca-app-pub-7354027962185024~5300172833` |
+| `docs/app-ads.txt` | `google.com, pub-7354027962185024, DIRECT, f08c47fec0942fa0` |
+
+**테스트/릴리스 분기 (AdMob 무효 트래픽·계정 정지 방지)** — `ADMOB_CONFIG.isTesting` 은 `window.PRISM_ADMOB_IS_TESTING` 을 따르며, 값은 Gradle **빌드 타입별 에셋 오버레이**가 자동으로 정합니다.
+
+| 빌드 | 사용 파일 | `isTesting` | 동작 |
+|---|---|---|---|
+| 디버그 APK (`./gradlew assembleDebug` / Actions 기본 빌드) | `android/app/src/debug/assets/public/admob-build-mode.js` | `true` | `@capacitor-community/admob` 8.5.1 `AdViewIdHelper.getFinalAdId` 가 실제 광고 단위 대신 **Google 공식 테스트 광고 단위**(`ca-app-pub-3940256099942544/…`)로 요청 → 실제 광고 노출·클릭 없음 |
+| 릴리스 AAB (`./gradlew bundleRelease`) | `android/app/src/release/assets/public/admob-build-mode.js` | `false` | 위 표의 **실제 광고 단위 ID** 로 요청 |
+| 웹 미리보기 / 오버레이 파일 없음 (`www/admob-build-mode.js` 기본값) | `www/admob-build-mode.js` | `true` | 안전하게 테스트 광고 (브라우저에서는 애초에 모의 광고) |
+
+- 두 빌드가 섞이지 않도록 `scripts/apply-android-templates.mjs` 가 디버그/릴리스 오버레이 파일을 항상 같은 내용으로 유지하고, `scripts/verify.mjs` 가 `debug=true · release=false` 를 점검합니다.
+- **주의**: 디버그 APK(`app-debug.apk`)로 테스트할 때는 절대 실제 광고를 클릭하지 마세요. 디버그 APK는 테스트 광고 단위만 요청합니다.
+- `initialize({ initializeForTesting: isTesting })` 에는 `testingDevices` 를 넘기지 않으므로(빈 목록) 테스트 기기 등록 없이도 테스트 광고 단위로 요청됩니다.
 
 보상형 `placement` 값은 게임에서 `continue`, `double_bonus`, `theme_sunset`, `theme_emerald` 4곳이며 광고 단위 1개를 공용으로 씁니다(구분 통계가 필요하면 `ADMOB_CONFIG` 에 단위별 ID를 추가해 `placement` 로 분기).
 
@@ -129,7 +145,7 @@ AdMob 콘솔 → **개인정보 보호 및 메시지** 에서 GDPR 메시지를 
 
 - 권한: `INTERNET`, `ACCESS_NETWORK_STATE`, `com.google.android.gms.permission.AD_ID`
   (그 외 위치·연락처·카메라 등 요청 없음)
-- `<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" …>` — AdMob 앱 ID
+- `<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" …>` — AdMob 앱 ID (실제 앱 ID `ca-app-pub-7354027962185024~5300172833`)
 - `android:screenOrientation` 은 **지정하지 않음** = 기기 방향을 따름(접힘 세로 / 펼침 가로·와이드 모두 지원).
   세로 고정이 필요하면 `<activity>` 에 `android:screenOrientation="portrait"` 한 줄 추가.
 - 테마 `AppTheme.NoActionBarLaunch` (Theme.SplashScreen + `@drawable/splash`), 게임은 `viewport-fit=cover` + `env(safe-area-inset-*)` 로 노치·제스처바 대응.
@@ -150,7 +166,7 @@ AdMob 콘솔 → **개인정보 보호 및 메시지** 에서 GDPR 메시지를 
 아이콘은 `prism-breaker-release/icon-512.png` 에서 생성했습니다. `ic_launcher_round` 는 원형 마스크, adaptive foreground 는 108dp 캔버스에 60% 크기로 배치했습니다.
 
 `android/variables.gradle`: `minSdkVersion 24`, `compileSdkVersion 36`, `targetSdkVersion 36`.
-`android/app/build.gradle`: `versionCode 4`, `versionName "1.0.3"` (v1.0.3: 게임판 가로 꽉 채우기 — 논리 너비 `VW=360` 고정, 논리 높이 `LH=clamp(round(VW*realH/realW), 420, 720)` 를 캔버스 실비율에 맞춰 매 resize 마다 재계산해 등비 스케일로 렌더(좌우 여백 0px, 공·벽돌 왜곡 0%). `.layout` 좌우 패딩 0 + `.cabinet` 모바일 좌우 테두리 제거, HUD 약 50px(패딩 2px·44px 버튼 유지), 조작 바 44px, 배너 위 여백 14→4px. 미니앱 원본에도 동일 반영. v1.0.2: 게임 템포 1.5배속(`GAME_SPEED = 1.5`, 공 스테이지1 393 / 스테이지20 706.5 / 캡 840 px/s, 패들 570 px/s, 서브스텝 최대 7분할).)
+`android/app/build.gradle`: `versionCode 5`, `versionName "1.0.4"` (v1.0.4: 실제 AdMob ID 3종 반영 + 디버그/릴리스 isTesting 자동 분기 + `docs/app-ads.txt` + 개인정보처리방침 확정[개발자 윤 팩토리·hobangme@gmail.com·2026-12-23]. v1.0.3: 게임판 가로 꽉 채우기 — 논리 너비 `VW=360` 고정, 논리 높이 `LH=clamp(round(VW*realH/realW), 420, 720)` 를 캔버스 실비율에 맞춰 매 resize 마다 재계산해 등비 스케일로 렌더(좌우 여백 0px, 공·벽돌 왜곡 0%). `.layout` 좌우 패딩 0 + `.cabinet` 모바일 좌우 테두리 제거, HUD 약 50px(패딩 2px·44px 버튼 유지), 조작 바 44px, 배너 위 여백 14→4px. 미니앱 원본에도 동일 반영. v1.0.2: 게임 템포 1.5배속(`GAME_SPEED = 1.5`, 공 스테이지1 393 / 스테이지20 706.5 / 캡 840 px/s, 패들 570 px/s, 서브스텝 최대 7분할).)
 ProGuard 규칙은 `android-templates/proguard-rules.pro` → `android/app/proguard-rules.pro` (release `minifyEnabled false` 기본, 켤 때 대비 AdMob/Capacitor keep 규칙 포함).
 
 ---
@@ -172,10 +188,10 @@ ProGuard 규칙은 `android-templates/proguard-rules.pro` → `android/app/progu
 
 `docs/privacy-policy.html` 은 `prism-breaker-release/privacy-policy.html` 사본입니다.
 
-1. `docs/privacy-policy.html` 안의 `[개발자명]`, `[이메일 주소]`, `[시행일: YYYY-MM-DD]` 를 실제 값으로 채웁니다.
+1. 방침의 빈칸은 확정되었습니다 — 개발자 `윤 팩토리`, 연락처 `hobangme@gmail.com`, 시행일·최종 수정일 `2026-12-23` (한국어·영어 동일). `docs/app-ads.txt` 도 함께 들어 있습니다.
 2. 저장소 → Settings → Pages → Source: `main` 브랜치 / `/docs` 폴더 → Save.
-3. 잠시 후 `https://<계정>.github.io/<저장소>/privacy-policy.html` 이 공개됩니다 (`docs/index.html` 은 링크 페이지).
-4. 이 URL 을 Play Console(앱 콘텐츠 → 개인정보처리방침) · AdMob 앱 메타데이터 · `store-listing.md` 에 등록합니다.
+3. 잠시 후 `https://prism-breaker.github.io/prism-breaker/privacy-policy.html` 이 공개됩니다 (`docs/index.html` 은 링크 페이지, `app-ads.txt` 는 같은 사이트 루트에 게시).
+4. 이 URL 을 Play Console(앱 콘텐츠 → 개인정보처리방침) · AdMob 앱 메타데이터 · `store-listing.md` 에 등록합니다. AdMob 앱 메타데이터의 개발자 웹사이트에도 `https://prism-breaker.github.io/prism-breaker/` 를 등록하면 `app-ads.txt` 자동 검증에 쓰입니다.
 
 ---
 

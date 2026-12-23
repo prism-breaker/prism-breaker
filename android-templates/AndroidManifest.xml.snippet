@@ -6,8 +6,8 @@
   · 이 파일은 '참고용'입니다. 실제 android/app/src/main/AndroidManifest.xml 에는
     scripts/apply-android-templates.mjs 가 아래 내용을 자동으로 반영해 줍니다.
     (npx cap add android 로 새로 만든 뒤에도 `npm run build:prep` 만 실행하면 됩니다)
-  · 편집기에서 "TODO_REAL_AD_ID" 를 검색해 실제 AdMob 앱 ID 로 교체하세요.
-  · 지금 값은 Google 공식 테스트 광고 ID 입니다 (개발·검증용, 실제 수익 없음).
+  · AdMob 앱 ID 는 프리즘 브레이커 실제 발급값으로 반영되어 있습니다 (2026-12-23).
+  · 테스트/릴리스 광고 분기는 www/index.html + admob-build-mode.js 가 담당합니다 (디버그 APK=테스트 광고, 릴리스 AAB=실제 광고).
 
   [자동으로 반영되는 내용]
     1) 권한
@@ -17,7 +17,7 @@
        ※ 위치·연락처·카메라 등 다른 권한은 요청하지 않습니다.
     2) AdMob App ID meta-data
        com.google.android.gms.ads.APPLICATION_ID
-       테스트 값: ca-app-pub-3940256099942544~3347511713   // TODO_REAL_AD_ID
+       실제 값: ca-app-pub-7354027962185024~5300172833
     3) 화면 방향 · 풀스크린 안내 (아래 주석 참고 — 기본은 방향 자유)
   ═══════════════════════════════════════════════════════════════════════════
 -->
@@ -36,10 +36,10 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- ── ★ AdMob 앱 ID (앱 단위). 출시 전 본인 값으로 교체: TODO_REAL_AD_ID ── -->
+        <!-- ── ★ AdMob 앱 ID (프리즘 브레이커 실제 앱 ID, 2026-12-23 발급) ── -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-7354027962185024~5300172833" />
 
         <!--
           화면 방향 안내

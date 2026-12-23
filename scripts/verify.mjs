@@ -59,10 +59,48 @@ check('www/index.html — 게임 본체 + AdMob 네이티브 브리지', () => {
   assert(html.includes('window.PrismAdBridge'), 'PrismAdBridge 없음');
   assert(html.includes('id="prism-admob-native"'), '네이티브 브리지 스크립트 없음');
   assert(html.includes('isNativePlatform'), 'isNativePlatform 분기 없음');
-  assert(html.includes('ca-app-pub-3940256099942544/6300978111'), '배너 테스트 ID 없음');
-  assert(html.includes('ca-app-pub-3940256099942544/5224354917'), '보상형 테스트 ID 없음');
-  assert(html.includes('TODO_REAL_AD_ID'), 'TODO_REAL_AD_ID 표시 없음');
+  assert(html.includes('ca-app-pub-7354027962185024/3231724333'), '실제 배너 광고 단위 ID 없음');
+  assert(html.includes('ca-app-pub-7354027962185024/2632958535'), '실제 보상형 광고 단위 ID 없음');
+  assert(!html.includes('ca-app-pub-3940256099942544/6300978111'), '배너 테스트 ID 잔존');
+  assert(!html.includes('ca-app-pub-3940256099942544/5224354917'), '보상형 테스트 ID 잔존');
+  assert(!html.includes('TODO_REAL_AD_ID'), 'TODO_REAL_AD_ID 잔존');
   return `${(html.length / 1024).toFixed(1)} KB`;
+});
+
+check('AdMob 실제 ID · 테스트/릴리스 자동 분기(admob-build-mode.js)', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
+  // 실제 광고 단위 ID 2종 + 앱 ID 참고 주석
+  assert(html.includes("bannerAdId: 'ca-app-pub-7354027962185024/3231724333'"), 'bannerAdId 실제 ID 아님');
+  assert(html.includes("rewardedAdId: 'ca-app-pub-7354027962185024/2632958535'"), 'rewardedAdId 실제 ID 아님');
+  assert(html.includes('ca-app-pub-7354027962185024~5300172833'), '앱 ID 참고 주석 없음');
+  // isTesting 은 빌드 타입 오버레이가 정의한 window.PRISM_ADMOB_IS_TESTING 을 따르고, 없으면 안전하게 true
+  assert(html.includes('<script src="admob-build-mode.js"></script>'), 'admob-build-mode.js 로드 없음');
+  assert(
+    html.indexOf('<script src="admob-build-mode.js"></script>') < html.indexOf('<script id="prism-admob-native">'),
+    'admob-build-mode.js 가 네이티브 브리지보다 먼저 로드되지 않음'
+  );
+  assert(
+    html.includes("isTesting: (typeof window.PRISM_ADMOB_IS_TESTING === 'boolean') ? window.PRISM_ADMOB_IS_TESTING : true,"),
+    'isTesting 분기식 없음'
+  );
+  assert(html.includes('await AdMob.initialize({ initializeForTesting: !!ADMOB_CONFIG.isTesting });'), 'initialize(initializeForTesting) 연결 없음');
+  assert(html.includes('isTesting: !!ADMOB_CONFIG.isTesting'), 'showBanner/prepareRewardVideoAd isTesting 연결 없음');
+  // 기본(www = main assets)은 안전하게 테스트, debug 오버레이 true, release 오버레이 false
+  const modeOf = (rel) => {
+    const p = path.join(ROOT, rel);
+    assert(fs.existsSync(p), `누락: ${rel}`);
+    const t = fs.readFileSync(p, 'utf8');
+    const m = t.match(/window\.PRISM_ADMOB_IS_TESTING\s*=\s*(true|false)\s*;/);
+    assert(m, `${rel}: window.PRISM_ADMOB_IS_TESTING 정의 없음`);
+    return m[1];
+  };
+  const def = modeOf('www/admob-build-mode.js');
+  const dbg = modeOf('android/app/src/debug/assets/public/admob-build-mode.js');
+  const rel = modeOf('android/app/src/release/assets/public/admob-build-mode.js');
+  assert(def === 'true', 'www 기본값은 true(테스트)여야 안전');
+  assert(dbg === 'true', 'debug 오버레이가 true가 아님 — 디버그 APK에서 실제 광고 위험');
+  assert(rel === 'false', 'release 오버레이가 false가 아님 — 릴리스 AAB에서 실제 광고 미노출');
+  return 'banner_bottom / rewarded_continue / app ID · debug=true · release=false';
 });
 
 check('하단 배너 — BANNER(320×50) + 동적 배너 높이(--ad-banner-h, fallback 76px)', () => {
@@ -163,15 +201,15 @@ check('v4 레이아웃 — 가로 꽉 찬 게임판(가변 논리 높이 LH) + �
   return `HUD ${hudH}px · 조작 바 ${controlsH}px · 웹 ${web.map(fmt).join(' / ')} · 네이티브 ${native.map(fmt).join(' / ')}`;
 });
 
-check('버전 1.0.3 (versionCode 4)', () => {
+check('버전 1.0.4 (versionCode 5)', () => {
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
-  assert(/versionCode\s+4\b/.test(gradle), 'versionCode 4 아님');
-  assert(/versionName\s+["']1\.0\.3["']/.test(gradle), 'versionName 1.0.3 아님');
+  assert(/versionCode\s+5\b/.test(gradle), 'versionCode 5 아님');
+  assert(/versionName\s+["']1\.0\.4["']/.test(gradle), 'versionName 1.0.4 아님');
   const pkg = readJson('package.json');
-  assert(pkg.version === '1.0.3', 'package.json version');
+  assert(pkg.version === '1.0.4', 'package.json version');
   const lock = readJson('package-lock.json');
-  assert(lock.version === '1.0.3' && lock.packages[''].version === '1.0.3', 'package-lock.json version');
-  return 'versionCode 4 · versionName 1.0.3';
+  assert(lock.version === '1.0.4' && lock.packages[''].version === '1.0.4', 'package-lock.json version');
+  return 'versionCode 5 · versionName 1.0.4';
 });
 
 check('android/ 프로젝트 생성됨', () => {
@@ -182,8 +220,10 @@ check('android/ 프로젝트 생성됨', () => {
   assert(text.includes('android.permission.ACCESS_NETWORK_STATE'), 'ACCESS_NETWORK_STATE 권한');
   assert(text.includes('com.google.android.gms.permission.AD_ID'), 'AD_ID 권한');
   assert(text.includes('com.google.android.gms.ads.APPLICATION_ID'), 'AdMob APPLICATION_ID meta-data');
-  assert(text.includes('ca-app-pub-3940256099942544~3347511713'), 'AdMob 테스트 앱 ID');
-  return '매니페스트 권한 3종 + APPLICATION_ID 확인';
+  assert(text.includes('ca-app-pub-7354027962185024~5300172833'), 'AdMob 실제 앱 ID 아님');
+  assert(!text.includes('ca-app-pub-3940256099942544~3347511713'), 'AdMob 테스트 앱 ID 잔존');
+  assert(!text.includes('TODO_REAL_AD_ID'), 'TODO_REAL_AD_ID 잔존');
+  return '매니페스트 권한 3종 + APPLICATION_ID(실제 앱 ID) 확인';
 });
 
 check('mipmap 아이콘 해상도 (mdpi 48 ~ xxxhdpi 192)', () => {
@@ -215,6 +255,25 @@ check('docs/privacy-policy.html (GitHub Pages 배포용)', () => {
   const text = fs.readFileSync(p, 'utf8');
   assert(text.includes('개인정보처리방침'), '방침 내용');
   return `${(text.length / 1024).toFixed(1)} KB`;
+});
+
+check('개인정보처리방침 — 개발자 윤 팩토리 · 이메일 · 시행일 2026-12-23 (빈칸 0)', () => {
+  const text = fs.readFileSync(path.join(ROOT, 'docs', 'privacy-policy.html'), 'utf8');
+  for (const ph of ['[개발자명]', '[이메일 주소]', '[시행일', 'fill in developer name', 'fill in contact email']) {
+    assert(!text.includes(ph), `플레이스홀더 잔존: ${ph}`);
+  }
+  assert(text.includes('윤 팩토리'), '개발자명 윤 팩토리 없음');
+  assert(text.includes('hobangme@gmail.com'), '이메일 hobangme@gmail.com 없음');
+  assert((text.match(/2026-12-23/g) || []).length >= 4, '시행일/최종수정일 2026-12-23 반영 부족');
+  return '개발자 윤 팩토리 · hobangme@gmail.com · 2026-12-23';
+});
+
+check('docs/app-ads.txt (AdMob 필수 — google.com, pub-7354027962185024)', () => {
+  const p = path.join(ROOT, 'docs', 'app-ads.txt');
+  assert(fs.existsSync(p), '누락');
+  const line = fs.readFileSync(p, 'utf8').trim();
+  assert(line === 'google.com, pub-7354027962185024, DIRECT, f08c47fec0942fa0', `내용 불일치: ${line}`);
+  return line;
 });
 
 check('.github/workflows/build-android.yml 존재', () => {

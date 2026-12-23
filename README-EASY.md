@@ -10,14 +10,17 @@
 
 ```
 1. GitHub에 이 폴더를 올리기 (또는 PC에서 폴더 열기)
-2. 내 Google AdMob 계정에서 "진짜 ID 3개"를 받아 TODO_REAL_AD_ID 자리에 붙여넣기
+2. (완료됨) 실제 AdMob ID 3개 반영 + 디버그/릴리스 광고 자동 분기 — 아래 2단계 참고
 3. GitHub Actions 탭에서 "Build Android App" 실행 → 완성된 APK/AAB 다운로드
 4. (릴리스용) 서명 키스토어 만들고 Secrets에 4개 값 넣기
-5. Google Play Console에 AAB 업로드 → 심사 제출
+5. Google Play Console에 AAB 업로드 → 심사 제출 (방침 공개는 5단계의 GitHub Pages 설정)
 ```
 
-> 지금 들어 있는 광고 ID는 **Google 공식 테스트 ID**라서, 그대로 빌드해도 앱은 정상 동작합니다.
-> 다만 수익이 나지 않으므로 **출시 전에는 꼭 2번(실제 ID 교체)**을 해 주세요.
+> **광고는 자동으로 안전하게 분기됩니다** — 디버그 APK(테스트용)는 항상 **Google 테스트 광고**만 나오고,
+> 정식 릴리스 AAB(Play 업로드용)만 **실제 광고**가 나옵니다. 테스트 중 실수로 실제 광고를 클릭해
+> 불이익을 받을 걱정은 없습니다. (아래 2단계)
+>
+> 개인정보처리방침의 개발자명(`윤 팩토리`)·이메일(`hobangme@gmail.com`)·시행일(`2026-12-23`)도 채워져 있습니다.
 
 ---
 
@@ -39,27 +42,33 @@
 
 ---
 
-## 2단계. 실제 AdMob ID 3개 받아서 붙여넣기
+## 2단계. AdMob 실제 ID — 이미 반영 완료 (2026-12-23)
 
-1. [AdMob](https://admob.google.com) 에 들어가 (Google 계정으로 로그인) → **앱 → 앱 추가 → Android**.
-2. 앱 이름을 `프리즘 브레이커` 로 등록하면 **앱 ID** 하나가 나옵니다.
-   예: `ca-app-pub-1234567890123456~1234567890`
-3. **광고 단위**를 2개 만듭니다.
-   - **배너** (하단 320×50) → ID 예: `ca-app-pub-1234567890123456/1111111111`
-   - **보상형** (이어하기·보너스 2배·테마 해금에 공용으로 씀) → ID 예: `ca-app-pub-1234567890123456/2222222222`
-4. 편집기에서 **`TODO_REAL_AD_ID`** 를 검색해 아래 3곳을 바꿉니다.
+윤호님이 발급받은 실제 ID 3개가 이미 코드에 들어 있습니다. **따로 붙여넣을 것은 없습니다.**
 
-| 바꿀 곳 | 파일 | 현재 값(테스트용) | 넣을 값 |
-|---|---|---|---|
-| ① 배너 광고 단위 | `www/index.html` → `bannerAdId:` | `ca-app-pub-3940256099942544/6300978111` | 내 **배너** ID |
-| ② 보상형 광고 단위 | `www/index.html` → `rewardedAdId:` | `ca-app-pub-3940256099942544/5224354917` | 내 **보상형** ID |
-| ③ AdMob 앱 ID | `android/app/src/main/AndroidManifest.xml` → `APPLICATION_ID` | `ca-app-pub-3940256099942544~3347511713` | 내 **앱 ID** |
+| 구분 | ID | 반영된 곳 |
+|---|---|---|
+| AdMob 앱 ID | `ca-app-pub-7354027962185024~5300172833` | `android/app/src/main/AndroidManifest.xml` → `APPLICATION_ID` |
+| 배너 광고 단위 (`banner_bottom`) | `ca-app-pub-7354027962185024/3231724333` | `www/index.html` → `ADMOB_CONFIG.bannerAdId` |
+| 보상형 광고 단위 (`rewarded_continue`) | `ca-app-pub-7354027962185024/2632958535` | `www/index.html` → `ADMOB_CONFIG.rewardedAdId` |
 
-5. 같은 `www/index.html` 에서 `isTesting: true` 를 **`isTesting: false`** 로 바꿉니다.
-6. 바꾼 뒤 GitHub에 다시 올리면(또는 `npm run build:prep` 실행) 반영 끝.
+**테스트/릴리스 자동 분기 (무효 트래픽·계정 정지 방지)**
 
-> ⚠️ **주의**: 실제 ID로 바꾼 뒤에는 **본인이 광고를 절대 누르지 마세요**. (AdMob 계정 정지 사유)
-> 테스트 중에는 `isTesting: true` 상태(= 테스트 광고)로만 확인하세요.
+| 빌드 | `isTesting` | 실제로 요청되는 광고 |
+|---|---|---|
+| 디버그 APK (GitHub Actions 기본 빌드 · `assembleDebug`) | `true` | **Google 공식 테스트 광고** (실제 광고 아님 → 클릭해도 무효 트래픽 없음) |
+| 릴리스 AAB (`bundleRelease`) | `false` | 위 표의 **실제 광고 단위** (수익 발생) |
+
+- 이 값은 `android/app/src/debug/assets/public/admob-build-mode.js`(true) 와
+  `android/app/src/release/assets/public/admob-build-mode.js`(false) 가 빌드 타입에 따라 자동 선택합니다.
+  (기본값 `www/admob-build-mode.js` 는 안전하게 테스트(true))
+- AdMob 필수 `app-ads.txt` 도 `docs/app-ads.txt` 에 만들어 두었습니다:
+  `google.com, pub-7354027962185024, DIRECT, f08c47fec0942fa0`
+  (GitHub Pages 공개 시 `https://prism-breaker.github.io/prism-breaker/app-ads.txt` 로 접근 가능)
+- 나중에 광고 단위를 새로 발급받아 바꿀 때만 `www/index.html` 의 `bannerAdId` / `rewardedAdId` (또는 `AndroidManifest.xml` 의 앱 ID)를 고치고 GitHub에 다시 올리면 됩니다.
+
+> ⚠️ **주의**: 실제 릴리스 AAB로 테스트할 때는 본인이 광고를 절대 누르지 마세요. (AdMob 계정 정지 사유)
+> 플레이스토어 출시 전 테스트는 디버그 APK(자동 테스트 광고)로 하시면 안전합니다.
 
 ---
 
@@ -107,9 +116,11 @@ Play에 올리려면 **서명 키(키스토어)** 가 필요합니다. 한 번 �
    - 피처 그래픽: `prism-breaker-release/feature-graphic-1024x500.png`
    - 스크린샷 4~8장은 폰에서 직접 캡처.
 3. **개인정보처리방침 URL**: 이 프로젝트의 `docs/` 폴더를 GitHub Pages로 공개하면
-   `https://<내아이디>.github.io/<저장소이름>/privacy-policy.html` 주소가 생깁니다.
+   `https://prism-breaker.github.io/prism-breaker/privacy-policy.html` 주소가 생깁니다.
    (저장소 → Settings → Pages → Source: `main` 브랜치의 `/docs` 폴더 → Save)
-   - 먼저 `docs/privacy-policy.html` 안의 `[개발자명]`, `[이메일 주소]`, `[시행일]` 을 채워 주세요.
+   - 방침의 개발자명(`윤 팩토리`)·이메일(`hobangme@gmail.com`)·시행일(`2026-12-23`)은 이미 채워져 있습니다.
+   - 같은 사이트에 `app-ads.txt` 도 함께 게시됩니다.
+   - GitHub Pages 공개가 아직 안 되어 있다면 위 주소가 열릴 때까지 기다렸다가 Play Console·AdMob에 등록하세요.
 4. **테스트 → 내부 테스트**에 AAB를 먼저 올려 본인 계정으로 설치·확인합니다.
 5. **개인 개발자 계정**은 프로덕션 출시 전 **비공개 테스트 12명 × 14일** 조건이 있을 수 있습니다(Play Console 안내 확인).
 6. 이상 없으면 **프로덕션 → 검토 제출**. 심사는 보통 며칠 걸립니다.

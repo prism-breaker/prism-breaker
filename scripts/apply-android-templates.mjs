@@ -20,8 +20,11 @@ const MAIN = path.join(ANDROID, 'app', 'src', 'main');
 const MANIFEST = path.join(MAIN, 'AndroidManifest.xml');
 const RES = path.join(MAIN, 'res');
 
-// Google 공식 Android 테스트 앱 ID. 출시 전 본인 AdMob 앱 ID 로 교체: TODO_REAL_AD_ID
-const ADMOB_TEST_APP_ID = 'ca-app-pub-3940256099942544~3347511713';
+// 프리즘 브레이커 실제 AdMob 앱 ID (2026-12-23 발급). www/index.html 의 광고 단위 ID 와 함께 사용.
+const ADMOB_APP_ID = 'ca-app-pub-7354027962185024~5300172833';
+// 실제 광고 단위 ID (www/index.html 의 ADMOB_CONFIG 와 동일해야 함 — verify.mjs 가 대조)
+const ADMOB_BANNER_ID = 'ca-app-pub-7354027962185024/3231724333';
+const ADMOB_REWARDED_ID = 'ca-app-pub-7354027962185024/2632958535';
 
 function ok(msg) { console.log('  ✓ ' + msg); }
 function info(msg) { console.log('  · ' + msg); }
@@ -105,18 +108,52 @@ if (!manifest.includes('com.google.android.gms.ads.APPLICATION_ID')) {
   if (manifest[gtIdx - 1] === '/') fail('<application ... /> 가 self-closing 형태입니다. 직접 확인해 주세요.');
 
   const meta =
-    '\n\n        <!-- ★ AdMob 앱 ID (Google 공식 테스트 ID). 출시 전 본인 AdMob 앱 ID 로 교체: TODO_REAL_AD_ID -->\n' +
+    '\n\n        <!-- ★ AdMob 앱 ID — 프리즘 브레이커 실제 앱 ID (2026-12-23 발급) -->\n' +
     '        <meta-data\n' +
     '            android:name="com.google.android.gms.ads.APPLICATION_ID"\n' +
-    `            android:value="${ADMOB_TEST_APP_ID}" />\n`;
+    `            android:value="${ADMOB_APP_ID}" />\n`;
   manifest = manifest.slice(0, gtIdx + 1) + meta + manifest.slice(gtIdx + 1);
   manifestChanged = true;
-  ok('AdMob APPLICATION_ID meta-data 추가 (테스트 ID — 출시 전 TODO_REAL_AD_ID 교체 필요)');
+  ok('AdMob APPLICATION_ID meta-data 추가 (실제 앱 ID)');
 } else {
   ok('AdMob APPLICATION_ID meta-data 이미 존재');
 }
 
 if (manifestChanged) fs.writeFileSync(MANIFEST, manifest, 'utf8');
+
+// 3-2) AdMob 테스트/릴리스 자동 분기 — Gradle 빌드 타입별 에셋 오버레이
+//      · 동일 경로(assets/public/admob-build-mode.js)를 빌드 타입 폴더가 덮어쓴다.
+//        debug  → window.PRISM_ADMOB_IS_TESTING = true  (테스트 광고 단위만 요청 — 무효 트래픽 방지)
+//        release → window.PRISM_ADMOB_IS_TESTING = false (실제 광고 단위 요청)
+const buildModeFiles = [
+  {
+    rel: path.join(ANDROID, 'app', 'src', 'debug', 'assets', 'public', 'admob-build-mode.js'),
+    value: 'true',
+    note: '디버그 빌드(assembleDebug / app-debug.apk) 전용 — AdMob 테스트 광고 모드',
+  },
+  {
+    rel: path.join(ANDROID, 'app', 'src', 'release', 'assets', 'public', 'admob-build-mode.js'),
+    value: 'false',
+    note: '릴리스 빌드(bundleRelease / app-release.aab) 전용 — AdMob 실제 광고 모드',
+  },
+];
+for (const f of buildModeFiles) {
+  const body =
+    `// =============================================================================\n` +
+    `// ${f.note}\n` +
+    `// -----------------------------------------------------------------------------\n` +
+    `// window.PRISM_ADMOB_IS_TESTING = ${f.value}  (www/index.html 의 ADMOB_CONFIG.isTesting 으로 연결)\n` +
+    `//   ${f.value === 'true' ? 'isTesting=true → @capacitor-community/admob 이 Google 공식 테스트 광고 단위로 요청 (실제 광고 노출 없음)' : 'isTesting=false → www/index.html 의 실제 광고 단위 ID 로 요청'}\n` +
+    `// =============================================================================\n` +
+    `window.PRISM_ADMOB_IS_TESTING = ${f.value};\n`;
+  if (!fs.existsSync(f.rel) || fs.readFileSync(f.rel, 'utf8') !== body) {
+    fs.mkdirSync(path.dirname(f.rel), { recursive: true });
+    fs.writeFileSync(f.rel, body, 'utf8');
+    ok(`AdMob 빌드 모드 오버레이 생성: ${path.relative(ROOT, f.rel)} (isTesting=${f.value})`);
+  } else {
+    ok(`AdMob 빌드 모드 오버레이 유지: ${path.relative(ROOT, f.rel)} (isTesting=${f.value})`);
+  }
+}
 
 // 4) app/build.gradle — 템플릿 기본 versionName("1.0")만 "1.0.0" 으로 승격한다.
 //    (출시 후 사용자가 올린 버전 번호/코드는 건드리지 않음)
@@ -144,8 +181,17 @@ const todoHits = [
   ['android/app/src/main/AndroidManifest.xml', fs.readFileSync(MANIFEST, 'utf8')],
 ].map(([name, text]) => [name, (text.match(/TODO_REAL_AD_ID/g) || []).length]);
 
-console.log('\n  남은 출시 전 작업 (편집기에서 "TODO_REAL_AD_ID" 검색):');
-for (const [name, count] of todoHits) {
-  console.log(`   - ${name}: TODO_REAL_AD_ID ${count}곳`);
+console.log('\n  AdMob 설정 상태:');
+console.log(`   · 앱 ID     : ${ADMOB_APP_ID} (AndroidManifest.xml)`);
+console.log(`   · 배너 단위 : ${ADMOB_BANNER_ID}`);
+console.log(`   · 보상형 단위: ${ADMOB_REWARDED_ID}`);
+console.log('   · 테스트/릴리스 분기: 디버그 APK(assembleDebug)=isTesting true(테스트 광고) / 릴리스 AAB(bundleRelease)=isTesting false(실제 광고)');
+console.log('   · 빌드 타입 오버레이: android/app/src/{debug,release}/assets/public/admob-build-mode.js');
+const totalTodo = todoHits.reduce((n, [, c]) => n + c, 0);
+if (totalTodo > 0) {
+  console.log('\n  ⚠ 남은 출시 전 작업 (편집기에서 "TODO_REAL_AD_ID" 검색):');
+  for (const [name, count] of todoHits) {
+    console.log(`   - ${name}: TODO_REAL_AD_ID ${count}곳`);
+  }
 }
-console.log('   → 실제 AdMob ID 로 바꾸고 www/index.html 의 isTesting 을 false 로 바꾼 뒤 `npx cap sync android`\n');
+console.log('   → 수정 후 `npx cap sync android` 로 www 를 다시 동기화하세요.\n');

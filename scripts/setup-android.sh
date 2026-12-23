@@ -75,10 +75,10 @@ cat <<'EOT'
  다음 단계
    1) PC 라면      : npm run cap:open         → Android Studio 로 android/ 열기
       GitHub Actions: 저장소에 push → Actions 탭 → "Build Android App" → Run workflow
-   2) 출시 전 교체 : 편집기에서 "TODO_REAL_AD_ID" 검색
-        · www/index.html  → ADMOB_CONFIG.bannerAdId, ADMOB_CONFIG.rewardedAdId (+ isTesting: false)
-        · android/app/src/main/AndroidManifest.xml → com.google.android.gms.ads.APPLICATION_ID
-      바꾼 뒤 다시:  npm run build:prep
+   2) AdMob 설정   : 실제 ID 3종 반영 완료 (2026-12-23)
+        · 디버그 APK(assembleDebug)  → 테스트 광고 (android/app/src/debug/assets/public/admob-build-mode.js = true)
+        · 릴리스 AAB(bundleRelease)  → 실제 광고  (android/app/src/release/assets/public/admob-build-mode.js = false)
+      변경 시:  npm run build:prep  (apply-android-templates.mjs + cap sync)
    3) 릴리스 서명·AAB·스토어 업로드: README-EASY.md 참고
 ────────────────────────────────────────────────────────────────────────────
 EOT
