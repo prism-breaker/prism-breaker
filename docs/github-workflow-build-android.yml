@@ -1,0 +1,95 @@
+# =============================================================================
+# 프리즘 브레이커 — GitHub Actions 클라우드 Android 빌드 (APK / AAB)
+# -----------------------------------------------------------------------------
+# · main 브랜치에 push 하거나 Actions 탭에서 수동 실행(workflow_dispatch)하면
+#   디버그 APK를 빌드해 Artifacts(prism-breaker-debug-apk)로 올려 줍니다.
+# · 수동 실행 시 build_release_aab 를 체크하고 아래 Secrets 4개가 있으면
+#   서명된 릴리스 AAB(prism-breaker-release-aab)도 빌드합니다.
+#     ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD /
+#     ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD
+#   ※ 시크릿이 없어도 디버그 APK 빌드는 항상 성공합니다.
+#   ※ 키스토어 파일은 절대 저장소에 커밋하지 마세요.
+# · 빌드 로직: scripts/ci-android-build.sh
+# · 빌드 환경: Node.js 22 / JDK 21 / Android SDK Platform 36 (targetSdk 36)
+# =============================================================================
+
+name: Build Android App (APK / AAB)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_release_aab:
+        description: "릴리스 AAB도 빌드 (키스토어 시크릿 필요)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - "www/**"
+      - "package.json"
+      - "capacitor.config.json"
+      - "android/**"
+      - "android-templates/**"
+      - "scripts/**"
+      - ".github/workflows/build-android.yml"
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build debug APK (+ release AAB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node.js 22 설치
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: JDK 21 설치
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Android SDK 준비
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle 캐시
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: 빌드 (디버그 APK + 선택 릴리스 AAB)
+        env:
+          BUILD_RELEASE_AAB: ${{ github.event_name == 'workflow_dispatch' && inputs.build_release_aab }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash scripts/ci-android-build.sh
+
+      - name: 디버그 APK 업로드
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-breaker-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 릴리스 AAB 업로드
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_release_aab }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-breaker-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: ignore
+          retention-days: 30
